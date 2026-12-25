@@ -61,7 +61,7 @@ export default function Explorer() {
             <h2>{node.name ?? "Unnamed common ancestor"}</h2>
             <p>Lived about {age(node.age)}. {node.sampled} of its {node.total} living descendants have recordings here.</p>
             {node.reconstruct ? <Link className="button warm" to={`/ancestors?node=${node.id}`}>Reconstruct its acoustics</Link>
-              : <p className="muted">Recordings exist on only one side of this split, so the data cannot place this ancestor.</p>}
+              : <p className="muted">{node.blocked}</p>}
             <button className="text" onClick={() => toggle(node.id)}>{collapsed.has(node.id) ? "Expand this branch" : "Collapse this branch"}</button>
             <h3>Next splits towards today</h3>
             <ul className="links">{kids(node.id).map((k) => <li key={k.id}><button className="text" onClick={() => select(k.id)}>{k.name ?? k.common_name ?? k.species ?? `Ancestor of ${k.total} species`}</button><span>{k.species ? "living" : `${k.age.toFixed(1)} Ma`}</span></li>)}</ul>

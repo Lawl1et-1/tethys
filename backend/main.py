@@ -122,6 +122,14 @@ def job(jid: str):
 
 
 DIST = ROOT / "frontend/dist"
+LABEL_CHECK = ROOT / "results/v2/listen/index.html"  # built by scripts/v2_listen.py, this machine only
+
+
+@app.get("/check-labels", include_in_schema=False)
+def check_labels():
+    if not LABEL_CHECK.exists():
+        raise HTTPException(404, "Run scripts/v2_listen.py first.")
+    return FileResponse(LABEL_CHECK)
 
 
 @app.get("/{path:path}", include_in_schema=False)

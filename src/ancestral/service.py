@@ -20,7 +20,7 @@ from ancestral.preprocessing.audio import load, resample, segment, spectrogram
 from ancestral.reconstruction.methods import METHODS, STATISTICAL, interval, reconstruct
 from ancestral.validation.holdout import ALL_METHODS, _mean, predict_hidden, score
 
-MODEL_LABELS = {"clap": "CLAP", "ast": "AST", "beats_bio": "BEATs-bio"}
+MODEL_LABELS = {"clap": "CLAP", "ast": "AST", "beats_bio": "BEATs-bio (heard these recordings in training)", "beats": "BEATs"}
 
 # The archive's own labels run words together ("Short-Finned(Pacific)PilotWhale").
 COMMON_NAMES = {
@@ -126,7 +126,7 @@ class Service:
             desc = self.tree.descendants(i) if not n.is_tip else [n.species]
             nodes.append({"id": i, "parent": n.parent, "age": n.age, "species": n.species, "name": n.name,
                           "common_name": self.common.get(n.species), "sampled": sum(s in have for s in desc), "total": len(desc),
-                          "reconstruct": self.node_block(i) is None, "calls": self.calls_for(i)})  # fmt: skip
+                          "reconstruct": self.node_block(i) is None, "blocked": self.node_block(i), "calls": self.calls_for(i)})  # fmt: skip
         return clean({"meta": self.tree_meta, "nodes": nodes})
 
     # -- recordings ---------------------------------------------------------
