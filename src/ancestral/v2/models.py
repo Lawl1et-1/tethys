@@ -51,7 +51,9 @@ class Fit:
         ri, rj = (c * u - self.P * v) / det, (a * v - self.P * u) / det
         ll, _ = self._reml(self.q[:, None, None] - (u * ri + v * rj), self.logdet[:, None, None] + np.log(det), self.n - 2)
         b = ll.argmax(0)
-        return self.y - np.take_along_axis(rj, b[None], 0)[0]
+        out = self.y - np.take_along_axis(rj, b[None], 0)[0]
+        np.fill_diagonal(out, np.nan)
+        return out
 
 
 def kernels(C, tapes, noise=(0.0,)):
