@@ -111,7 +111,8 @@ def main():
     f = lambda a: torch.from_numpy(np.asarray(a, np.float32))  # noqa: E731
     (ROOT / "models").mkdir(exist_ok=True)
     torch.save({"state": state, "cond": C.shape[1], "s_mean": f(s_mean), "s_std": f(s_std), "e_mean": f(e_mean),
-                "e_axes": f(axes), "e_std": f(e_std), "history": history, "steps": step, "n_recordings": len(use)}, ROOT / "models/voice.pt")  # fmt: skip
+                "e_axes": f(axes), "e_std": f(e_std), "history": history, "steps": step, "n_recordings": int((~va).sum()),
+                "trained_on": ev.rec.record_id.iloc[use[~va]].tolist(), "held_out": ev.rec.record_id.iloc[use[va]].tolist()}, ROOT / "models/voice.pt")  # fmt: skip
 
 
 if __name__ == "__main__":
