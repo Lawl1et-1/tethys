@@ -26,12 +26,24 @@ Features are measured per call and only inside the detected call. There are 10: 
 - **Truth:** the mean over tapes of each tape's median, per species, call type and feature. It is the same for every method.
 - **Scale:** the standard deviation between species within a call type, computed once and frozen.
 - **Species error:** the mean absolute scaled error over all features of all its call types. The MAE is the mean over species.
-- **Leakage:** a hidden species' tapes are removed from all other species.
+- **Leakage:** a tape shared by two species of the same call type is left out for both.
 - **Coverage of the site:** whistles and pulsed calls are reconstructed for oceanic dolphin ancestors only, and baleen calls for baleen ancestors only. Beluga, narwhal and Amazon river dolphin stay in the benchmark, because dropping them would make it easier.
 
 ## Models
 
 The old method is version 1 unchanged: tape means, Pagel's lambda by REML. Baselines: group mean, nearest relative, body size only, equipment only. Steps a to g are each tested on their own against the old method.
+
+| Step | Change to the old method |
+| --- | --- |
+| a | Medians per tape, then the mean over tapes. Frequencies and durations were already on a log scale. |
+| b | Tape noise added to the covariance, divided by the number of tapes. Its size is fitted by REML. |
+| c | Log body length as a covariate (lengths from Slater et al. 2010). |
+| d | Estimate pulled toward the group mean. The strength (0, 0.25, 0.5, 0.75, 1) is chosen per feature. |
+| e | One value per tape: tree, species, tape, body length and log sample rate. Predictions are made at the average sample rate. |
+| f | Predictions averaged over 150 dated trees. |
+| g | Weighted average of three parts: the tree with a, b and f, the group mean, and body length alone. Weights are chosen per call type in steps of 0.1. |
+
+Body length has no missing species. There is no PCA in these models: features are predicted one by one, and the predictions do not depend on how inputs are scaled.
 
 **The final model is step g, the blend, whatever its result.** Every setting and weight is chosen inside the training species of each fold.
 
@@ -41,4 +53,8 @@ Both are needed: a lower MAE than the old method, and a clear win over the group
 
 ## Changes after this was written
 
-None yet.
+Made after looking at the data, but before any error was computed:
+
+- **Note rules.** Three patterns were wrong. "Nothing recorded below 40 Hz" was read as no animal. "Porpoise" was the archivist's loose word for the striped dolphin on the tape. Seals were seen, not heard.
+- **Truncation test for baleen calls (rule 5).** It reacted to background noise. Energy at the top of the band now also has to be 3 dB above the background, inside the call.
+- **Whistle threshold.** Set to 16 dB on porpoise and sperm whale clips, which should hold no whistles, and on the archivist's notes.
