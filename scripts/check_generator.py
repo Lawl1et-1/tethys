@@ -30,7 +30,7 @@ def images(ev, ids):
     out = []
     for i in ids:
         x, sr = load(RAW / f"{ev.rec.record_id[i]}.wav")
-        im = mel.despeckle(mel.to_mel(resample(segment(x, sr, mel.FRAMES * mel.HOP / mel.SR), sr, mel.SR)))[:, : mel.FRAMES]
+        im = mel.clean(mel.to_mel(resample(segment(x, sr, mel.FRAMES * mel.HOP / mel.SR), sr, mel.SR)))[:, : mel.FRAMES]
         out.append(np.pad(im, ((0, 0), (0, mel.FRAMES - im.shape[1]))))
     return np.stack(out)
 
@@ -56,7 +56,7 @@ def main():
     held = rng.choice(held, min(N, len(held)), replace=False)
     train = np.array([pos[r] for r in voice.meta["trained_on"]])
     c = torch.from_numpy(np.stack([voice.condition(np.where(np.isfinite(ev.S[i]), ev.S[i], voice.meta["s_mean"].numpy()), ev.E["clap"][i]) for i in held]))
-    gen = np.stack([mel.despeckle(im) for im in voice._sample(c, 0)])
+    gen = np.stack([mel.clean(im) for im in voice._sample(c, 0)])
     got = np.array([[to_model_space(k, max(v, 1e-3)) for k, v in extract(mel.to_audio(im, 40), mel.SR, cfg)["scalars"].items()] for im in gen])
     z = lambda x: (x - voice.meta["s_mean"].numpy()) / voice.meta["s_std"].numpy()  # noqa: E731
     want, have = z(ev.S[held]), z(got)

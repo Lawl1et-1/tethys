@@ -113,6 +113,7 @@ python scripts/run_validation.py clade clap          # hide whole groups
 python scripts/run_validation.py ceiling clap        # practical limit
 python scripts/run_validation.py permutation clap    # shuffle the tree
 python scripts/summarise.py                          # writes experiments/SUMMARY.md
+python scripts/check_generator.py                    # sound generator, on tapes it never saw
 ```
 
 ## Test

@@ -15,7 +15,7 @@ from ancestral.config import VOICE_MODEL
 from ancestral.generation import mel
 from ancestral.generation.model import Denoiser
 
-MAX_GAIN_DB = 12.0
+MAX_GAIN_DB = 6.0
 
 
 class VoiceModel:
@@ -51,7 +51,7 @@ class VoiceModel:
     @torch.no_grad()
     def generate(self, scalars, sd, profile, embedding, cfg: dict, draws: int | None = None, keep: int = 3, seed: int = 0) -> list[dict]:
         c = torch.from_numpy(self.condition(scalars, embedding))[None].repeat(draws or self.draws, 1)
-        imgs = [mel.despeckle(im) for im in self._sample(c, seed)]
+        imgs = [mel.clean(im) for im in self._sample(c, seed)]
         target = np.interp(np.log(mel.mel_centres()), np.log(band_centres(cfg)), np.nan_to_num(profile, nan=-60.0))
         out = []
         for i, im in enumerate(imgs):

@@ -18,6 +18,6 @@
 
 **The models are simple.** Gradual drift cannot represent sudden change, and a trait lost by all living descendants leaves no trace. The deepest ancestors, near the split between baleen and toothed whales, are especially doubtful because the two groups make sound with different organs.
 
-**Generated audio adds invention.** The estimate fixes a few averages. The generator fills in everything else from the toothed-whale calls it learned from, including some recording noise. Sound is not generated for baleen ancestors or for the common ancestor of all cetaceans.
+**Generated audio adds invention.** The estimate fixes a few averages. The generator fills in everything else from the toothed-whale calls it learned from, including some recording noise. It follows the requested features only loosely, and some sounds may stay close to a training call (see [Validation](VALIDATION.md)). Sound is not generated for baleen ancestors or for the common ancestor of all cetaceans.
 
 **General audio models were not built for whales.** CLAP and AST learned mostly from human sounds, and AST hears nothing above 8 kHz.

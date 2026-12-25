@@ -53,6 +53,16 @@ The embeddings also disagree about equipment. In CLAP, similar equipment predict
 
 **Intervals.** The 80% intervals contain the truth 77 to 80% of the time for living species, close to what they claim.
 
+## Sound generator
+
+`scripts/check_generator.py` tests the generator on 48 recordings from tapes it never trained on. Results are in `experiments/generator.json`.
+
+**Does it follow the features it is given?** Partly. Its error against the requested features is 0.98, against 1.25 when the requests are shuffled (p = 0.005). It follows call duration, frequency sweep and dominant frequency best (correlations of 0.61 to 0.67) and temporal modulation worst (0.19).
+
+**Where is it biased?** Its sounds are shorter, narrower in bandwidth and less noisy than the recordings. This is partly intended, since tape noise is removed before training but is still present in the measured features.
+
+**Does it copy?** Not clearly, but the possibility is not excluded. The typical similarity to the closest training call is 0.41 for generated sounds and 0.37 for unseen real recordings. The highest values are 0.78 and 0.66.
+
 ## Conclusion
 
 The method's uncertainty is honest, and it recovers the broad contrast between the two suborders. It does not show that the voice of a particular dolphin ancestor can be predicted better than an average toothed whale. Because related species were often recorded with similar equipment, this archive alone cannot separate the two explanations.

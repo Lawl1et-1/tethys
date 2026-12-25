@@ -5,6 +5,7 @@ usage: python scripts/train_generator.py [minutes]
 import copy
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -30,15 +31,17 @@ def main():
     toothed = set(tree.descendants(next(i for i, n in tree.nodes.items() if (n.name or "").startswith("Odontoceti"))))
     ev = Evidence()
     use = np.flatnonzero((ev.rec.species.isin(toothed) & (ev.rec.q_sample_rate >= 20000)).to_numpy())
-    imgs, tops = [], []
-    for i in use:
+
+    def prepare(i):
         x, sr = load(RAW / f"{ev.rec.record_id[i]}.wav")
         x = resample(x[: 20 * sr], sr, mel.SR)
-        im = mel.despeckle(mel.to_mel(x))
+        im = mel.clean(mel.to_mel(x))
         if im.shape[1] < mel.FRAMES:
             im = np.pad(im, ((0, 0), (0, mel.FRAMES - im.shape[1])))
-        imgs.append(torch.from_numpy(im))
-        tops.append(int((mel.mel_centres() < 0.45 * sr).sum()))
+        return torch.from_numpy(im), int((mel.mel_centres() < 0.45 * sr).sum())
+
+    with ThreadPoolExecutor(4) as ex:
+        imgs, tops = zip(*ex.map(prepare, use))
     S = ev.S[use]
     E = ev.E["clap"][use]
     s_mean, s_std = np.nanmean(S, 0), np.nanstd(S, 0) + 1e-6
@@ -75,7 +78,7 @@ def main():
     def loss(model, x, m, c, t, noise, keep=None):
         a, b = (q[:, None, None, None] for q in schedule(t))
         v = model(a * x + b * noise, t, c, keep)
-        d = (v - (a * noise - b * x)) ** 2 * (1 + (x + 1)) * m  # bright = sound; unrecorded bands do not count
+        d = (v - (a * noise - b * x)) ** 2 * m  # bands the recorder could not capture do not count
         return (d.mean((1, 2, 3)) / m.mean((1, 2, 3))).mean()
 
     vi = np.flatnonzero(va)

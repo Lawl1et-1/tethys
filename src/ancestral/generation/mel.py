@@ -39,14 +39,36 @@ def to_mel(x: np.ndarray) -> np.ndarray:
     return (np.clip(db, -RANGE_DB, 0) / RANGE_DB + 1).astype(np.float32)
 
 
-def despeckle(img: np.ndarray, min_size: int = 14) -> np.ndarray:
-    """Drop isolated dots of tape noise, keep connected shapes such as whistles."""
-    from scipy.ndimage import label
+@lru_cache
+def _lines(length: int) -> tuple[np.ndarray, ...]:
+    """Thin line kernels in 12 directions."""
+    r = np.arange(length) - length // 2
+    out = []
+    for a in np.arange(12) * np.pi / 12:
+        k = np.zeros((length, length), np.float32)
+        k[np.round(r * np.sin(a)).astype(int) + length // 2, np.round(r * np.cos(a)).astype(int) + length // 2] = 1
+        out.append(k / k.sum())
+    return tuple(out)
 
-    parts, n = label(img > 0.12, np.ones((3, 3)))
+
+def clean(img: np.ndarray, seed: float = 0.45, grow: float = 0.33) -> np.ndarray:
+    """Keep line-like shapes (whistles, harmonics, clicks), drop diffuse tape noise.
+
+    A pixel starts a shape when a long line through it is bright along most of its
+    length, and a shape grows through pixels that pass a looser test.
+    """
+    from scipy.ndimage import label
+    from scipy.signal import oaconvolve
+
+    # Neighbouring low rows overlap in frequency, so noise there looks like short lines.
+    shared = np.clip(SR / N_FFT / np.gradient(mel_centres()) - 0.5, 0, 1)[:, None] * 0.25
+    line, long = (np.max([oaconvolve(img, k, mode="same") for k in _lines(n)], 0) for n in (15, 27))
+    parts, n = label((line > grow + shared) & (img > 0.1), np.ones((3, 3)))
+    good = np.zeros(n + 1, bool)
+    good[np.unique(parts[(long > seed + shared) & (parts > 0)])] = True
+    good[0] = False
     size = np.bincount(parts.ravel(), minlength=n + 1)
-    size[0] = 0
-    return np.where(size[parts] >= min_size, img, 0).astype(np.float32)
+    return np.where(good[parts] & (size[parts] >= 12), img, 0).astype(np.float32)
 
 
 def to_audio(img: np.ndarray, iterations: int = 80, seed: int = 0) -> np.ndarray:

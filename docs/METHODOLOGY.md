@@ -40,11 +40,11 @@ Intervals do not include uncertainty in the tree or in its dates.
 
 ## Generating a sound
 
-A small conditional diffusion model learns 128 by 128 mel spectrograms of real toothed-whale recordings, given their features and CLAP embedding. Isolated dots of tape noise are removed from the training images first. For an ancestor:
+A small conditional diffusion model learns 128 by 128 mel spectrograms of real toothed-whale recordings, given their features and CLAP embedding. Only line-like shapes such as whistles, harmonics and clicks are kept in the training images, because diffuse tape noise would otherwise be learned as voice. Some noise remains, mostly at low frequencies. For an ancestor:
 
 1. it receives the reconstructed features and embedding;
 2. it draws 32 spectrograms (8 without a GPU);
-3. each is shaped towards the reconstructed profile, by at most 12 dB;
+3. each is shaped towards the reconstructed profile, by at most 6 dB;
 4. each becomes audio through the Griffin-Lim algorithm;
 5. the audio is measured with the same code as real recordings;
 6. the three closest to the reconstruction are kept, and their remaining error is shown.

@@ -12,12 +12,12 @@ def test_mel_inversion_keeps_pitch(tone):
     assert np.abs(y).max() <= 0.81
 
 
-def test_despeckle_removes_dots_and_keeps_lines():
+def test_clean_removes_dots_and_keeps_lines():
     img = np.zeros((128, 128), np.float32)
-    img[60, 10:90] = 1
+    img[60:62, 10:90] = 1
     img[20, 20] = img[100, 50] = 1
-    out = mel.despeckle(img)
-    assert out[60, 10:90].all() and out[20, 20] == out[100, 50] == 0
+    out = mel.clean(img)
+    assert out[60:62, 15:85].all() and out[20, 20] == out[100, 50] == 0
 
 
 def test_denoiser_shapes_and_guidance():
