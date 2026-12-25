@@ -16,8 +16,8 @@ export default function Listen() {
   const [seed, setSeed] = useState(0);
   const { job, result: g, error: je, busy, start, reset } = useJob<Generation>("/api/generate");
   const by = useMemo(() => new Map(tree?.nodes.map((n) => [n.id, n])), [tree]);
-  const toothed = (n: TreeNode) => { let p: TreeNode | undefined = n; while (p) { if (p.name?.startsWith("Odontoceti")) return true; p = p.parent ? by.get(p.parent) : undefined; } return false; };
-  const ok = tree ? reconstructable(tree.nodes).filter(toothed) : [];
+  const dolphin = (n: TreeNode) => n.calls.includes("whistle");
+  const ok = tree ? reconstructable(tree.nodes).filter(dolphin) : [];
   const asked = by.get(q.get("node") ?? "");
   const node = ok.find((n) => n.id === asked?.id) ?? ok.find((n) => n.name?.startsWith("Delphinidae")) ?? ok[0];
   useEffect(() => { reset(); setTake(0); }, [node?.id, reset]);
@@ -25,18 +25,20 @@ export default function Listen() {
   const urls = useMemo(() => (t ? { full: `data:audio/wav;base64,${t.audio}` } : null), [t]);
   if (!tree || !status) return <Fetching error={error} retry={retry} what="generative listening" />;
   if (!status.generation.available || !node) return <div className="page"><header className="page-head"><h1>Generative listening</h1></header><p className="state">{status.generation.reason ?? "No suitable ancestor has enough evidence."} Reconstructed features and profiles still work in the Ancestral lab.</p></div>;
-  const go = (s: number) => { setSeed(s); setTake(0); start({ node: node.id, method, seed: s }); };
+  const call = q.get("call") === "pulsed" ? "pulsed" : "whistle";
+  const go = (s: number) => { setSeed(s); setTake(0); start({ node: node.id, method, call, seed: s }); };
   return (
     <div className="page">
       <header className="page-head"><h1>Generative listening</h1><p>Hear one sound an ancestor could have made. A model invents it to fit the estimated features. Nobody has ever recorded it.</p></header>
       <div className="setup">
-        <NodePicker nodes={tree.nodes} value={node.id} onChange={(id) => setQ({ node: id }, { replace: true })} filter={toothed} />
+        <NodePicker nodes={tree.nodes} value={node.id} onChange={(id) => setQ({ node: id, call }, { replace: true })} filter={dolphin} />
         <div className="setup-form">
+          <Select label="Sound" value={call} onChange={(c) => { setQ({ node: node.id, call: c }, { replace: true }); reset(); }} options={[["whistle", "Whistles"], ["pulsed", "Pulsed calls"]]} />
           <Select label="Method" value={method} onChange={setMethod} options={methodOptions(status, true)} />
           <button className="button warm" disabled={busy} onClick={() => go(seed)}>{busy ? "Generating…" : "Generate a voice"}</button>
           {g && !busy && <button className="text" onClick={() => go(seed + 1000)}>Try different random draws</button>}
           <JobProgress job={job} error={je} />
-          {asked && !ok.some((n) => n.id === asked.id) && !asked.species && <p className="warn">{title(asked)} cannot be turned into sound: only toothed-whale ancestors have enough high-rate recordings behind them.</p>}
+          {asked && !ok.some((n) => n.id === asked.id) && !asked.species && <p className="warn">{title(asked)} cannot be turned into sound: sound is made for oceanic dolphin ancestors only.</p>}
         </div>
       </div>
       {!g && !busy && !je && <p className="state muted">Nothing generated yet. It takes up to a minute.</p>}

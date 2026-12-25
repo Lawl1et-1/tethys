@@ -22,7 +22,7 @@ app.add_middleware(GZipMiddleware, minimum_size=2000)
 service, jobs = Service(), Jobs()
 
 Method = Literal["brownian", "pagel", "ou", "weighted", "nearest", "global"]
-Call = Literal["all", "tonal", "pulsed"]
+Call = Literal["all", "whistle", "pulsed", "baleen_call"]
 
 
 @app.exception_handler(Unavailable)

@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, test, vi } from "vitest";
-import type { LooRow, TreeNode } from "./api";
+import type { Call, LooRow, TreeNode } from "./api";
 import { depth } from "./components/charts";
 import { layout } from "./components/Tree";
 import { ramp } from "./components/sound";
@@ -12,7 +12,7 @@ import { verdict } from "./pages/Validation";
 
 // Synthetic values for interface tests only.
 const n = (id: string, parent: string | null, age: number, species: string | null, sampled: number, total: number, extra = {}): TreeNode =>
-  ({ id, parent, age, species, name: null, common_name: species, sampled, total, reconstruct: !species && sampled > 1, ...extra });
+  ({ id, parent, age, species, name: null, common_name: species, sampled, total, reconstruct: !species && sampled > 1, calls: ["whistle", "pulsed"] as Call[], ...extra });
 const NODES = [n("r", null, 30, null, 2, 3, { name: "Root clade" }), n("a", "r", 10, null, 1, 2), n("x", "a", 0, "X x", 1, 1), n("y", "a", 0, "Y y", 0, 1), n("z", "r", 0, "Z z", 1, 1)];
 const opts = { collapsed: new Set<string>(), onlySampled: false, spacing: 10, depth: 300 };
 
@@ -65,5 +65,5 @@ test("reconstruct sends a real request and shows the server's own error", async 
   render(<MemoryRouter><Ancestors /></MemoryRouter>);
   await userEvent.click(await screen.findByRole("button", { name: "Reconstruct" }));
   await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Too little evidence."));
-  expect(posted).toEqual([{ node: "r", method: "pagel", call: "all", model: "clap" }]);
+  expect(posted).toEqual([{ node: "r", method: "pagel", call: "whistle", model: "clap" }]);
 });

@@ -31,7 +31,8 @@ export function Select<T extends string>({ label, value, onChange, options, disa
     </label>
   );
 }
-export const CALLS: [Call, string][] = [["all", "All sounds"], ["tonal", "Whistles and tonal calls"], ["pulsed", "Clicks and pulsed calls"]];
+export const CALLS: [Call, string][] = [["all", "All sounds"], ["whistle", "Whistles"], ["pulsed", "Pulsed calls"], ["baleen_call", "Baleen calls"]];
+export const callName = (c: Call) => CALLS.find(([k]) => k === c)?.[1] ?? c;
 export const methodOptions = (s: Status, statistical = false) =>
   (Object.entries(s.methods) as [Method, string][]).filter(([k]) => !statistical || ["brownian", "pagel", "ou"].includes(k));
 

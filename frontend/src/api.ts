@@ -1,10 +1,10 @@
 /** Typed client. Every number shown in the app arrives through here. */
 export type Method = "brownian" | "pagel" | "ou" | "weighted" | "nearest" | "global";
-export type Call = "all" | "tonal" | "pulsed";
+export type Call = "all" | "whistle" | "pulsed" | "baleen_call";
 export interface Img { rows: number; cols: number; data: string }
 export interface TreeNode {
   id: string; parent: string | null; age: number; species: string | null; name: string | null;
-  common_name: string | null; sampled: number; total: number; reconstruct: boolean;
+  common_name: string | null; sampled: number; total: number; reconstruct: boolean; calls: Call[];
 }
 export interface Status {
   recordings: number; species: number; tapes: number; archive_recordings: number | null;
@@ -12,7 +12,7 @@ export interface Status {
   models: { key: string; label: string }[]; methods: Record<Method, string>;
   features: Record<string, { label: string; unit: string }>; bands: number[];
   generation: { available: boolean; reason: string | null };
-  per_species: { species: string; common_name: string; recordings: number; tapes: number; tonal: number; pulsed: number; median_rate: number; years: [number, number] | null }[];
+  per_species: { species: string; common_name: string; recordings: number; tapes: number; whistle: number; pulsed: number; baleen_call: number; median_rate: number; years: [number, number] | null }[];
 }
 export interface Rec {
   record_id: string; session: string; species: string; call_type: string | null; note: string | null; date: string | null;
@@ -35,7 +35,7 @@ export interface Reconstruction {
   descendants: string[]; peer_group: string; evidence_species: string[]; features: Record<string, Feature>;
   profile: { mean: (number | null)[]; low: (number | null)[]; high: (number | null)[] };
   weights: { species: string; weight: number; descendant: boolean }[];
-  embedding: { dimensions: number; strength: number; nearest: { species: string; similarity: number }[] }; warnings: string[];
+  embedding: { dimensions: number; strength: number; nearest: { species: string; similarity: number }[] }; warnings: string[]; clicks: { source: string; species: { species: string; low: number; high: number }[] };
 }
 export interface Take {
   audio: string; duration: number; waveform: number[]; spectrogram: Img; misfit: number;

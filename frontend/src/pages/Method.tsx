@@ -29,7 +29,7 @@ export default function Method() {
       <ul>
         <li>It cannot recover the exact voice of an extinct whale. No evidence for that exists.</li>
         <li>It cannot see traits that every descendant lost, or bursts of change the models do not allow for.</li>
-        <li>It cannot cross the deepest split meaningfully. Baleen whales and toothed whales make sound with different organs.</li>
+        <li>It cannot cross the deepest split. Baleen whales and toothed whales make sound with different organs, so no voice is given for their common ancestor.</li>
         <li>Dolphins learn their calls. Learned sounds can change much faster than genes.</li>
         <li>A few dozen species is a small sample, so many differences between methods are uncertain.</li>
       </ul>

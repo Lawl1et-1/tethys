@@ -97,8 +97,8 @@ export default function Lab() {
       </Section>
       <Section title="The dataset">
         <p>{status.recordings.toLocaleString("en-GB")} usable recordings from {status.tapes} tapes, chosen from {status.archive_recordings?.toLocaleString("en-GB") ?? "many"} in the archive.{Object.keys(status.rejected).length > 0 && ` Left out: ${Object.entries(status.rejected).map(([k, v]) => `${v} ${k.replace("rejected: ", "")}`).join(", ")}.`}</p>
-        <div className="scroll-x"><table><thead><tr><th>Species</th><th>Recordings</th><th>Tapes</th><th>Tonal</th><th>Pulsed</th><th>Typical sample rate</th><th>Years</th></tr></thead>
-          <tbody>{status.per_species.map((s) => <tr key={s.species}><th><button className="text" onClick={() => { setQ({ species: s.species }); top.current?.scrollIntoView({ behavior: "smooth" }); }}>{s.common_name}</button> <em className="muted">{short(s.species)}</em></th><td className="num">{s.recordings}</td><td className="num">{s.tapes}</td><td className="num">{s.tonal}</td><td className="num">{s.pulsed}</td><td className="num">{value(s.median_rate, "Hz")}</td><td className="num">{s.years ? s.years[0] === s.years[1] ? s.years[0] : `${s.years[0]}–${s.years[1]}` : "undated"}</td></tr>)}</tbody></table></div>
+        <div className="scroll-x"><table><thead><tr><th>Species</th><th>Recordings</th><th>Tapes</th><th>With whistles</th><th>With pulsed calls</th><th>With baleen calls</th><th>Typical sample rate</th><th>Years</th></tr></thead>
+          <tbody>{status.per_species.map((s) => <tr key={s.species}><th><button className="text" onClick={() => { setQ({ species: s.species }); top.current?.scrollIntoView({ behavior: "smooth" }); }}>{s.common_name}</button> <em className="muted">{short(s.species)}</em></th><td className="num">{s.recordings}</td><td className="num">{s.tapes}</td><td className="num">{s.whistle}</td><td className="num">{s.pulsed}</td><td className="num">{s.baleen_call}</td><td className="num">{value(s.median_rate, "Hz")}</td><td className="num">{s.years ? s.years[0] === s.years[1] ? s.years[0] : `${s.years[0]}–${s.years[1]}` : "undated"}</td></tr>)}</tbody></table></div>
       </Section>
     </div>
   );

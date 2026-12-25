@@ -69,7 +69,40 @@ class BeatsBio:
         return np.stack(out)
 
 
-MODELS = {m.key: m for m in (Clap, Ast, BeatsBio)}
+class BeatsAudioSet(BeatsBio):
+    """Plain BEATs, trained on AudioSet only. Used for hidden-species tests, since
+    BEATs-bio was trained on the Watkins archive itself.
+
+    Weights: BEATs_iter3_plus_AS2M.pt, path in the BEATS_WEIGHTS variable.
+    """
+
+    key, label = "beats", "BEATs (AudioSet)"
+
+    def __init__(self):
+        import os
+
+        from avex.models.beats.beats import BEATs, BEATsConfig
+
+        ck = torch.load(os.environ["BEATS_WEIGHTS"], map_location="cpu", weights_only=True)
+        known = BEATsConfig.model_fields
+        net = BEATs(BEATsConfig(**{k: v for k, v in ck["cfg"].items() if k in known}))
+        missing, _ = net.load_state_dict(ck["model"], strict=False)
+        missing = [m for m in missing if not m.startswith("fbank")]
+        if missing:
+            raise RuntimeError(f"BEATs weights do not fit: {missing[:5]}")
+        self.model = net.eval().to(_device())
+
+    @torch.no_grad()
+    def embed(self, clips: list[np.ndarray]) -> np.ndarray:
+        out = []
+        for c in clips:
+            c = np.pad(c, (0, max(0, 8000 - len(c))))
+            y = self.model.extract_features(torch.from_numpy(c)[None].to(_device()), feature_only=True)
+            out.append((y[0] if isinstance(y, tuple) else y).mean(1)[0].float().cpu().numpy())
+        return np.stack(out)
+
+
+MODELS = {m.key: m for m in (Clap, Ast, BeatsBio, BeatsAudioSet)}
 
 
 def embed_all(key: str, clips, batch: int = 8, progress=None) -> np.ndarray:

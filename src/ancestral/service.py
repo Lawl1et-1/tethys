@@ -113,7 +113,7 @@ class Service:
             "bands": band_centres(self.cfg["features"]),
             "generation": self.generation_status(),
             "per_species": [{"species": s, "common_name": self.common[s], "recordings": len(x), "tapes": x.session.nunique(),
-                             "tonal": int(x.call_type.isin(CALLS["tonal"]).sum()), "pulsed": int(x.call_type.isin(CALLS["pulsed"]).sum()),
+                             "whistle": int(x.whistle.sum()), "pulsed": int(x.pulsed.sum()), "baleen_call": int(x.baleen_call.sum()),
                              "median_rate": float(x.q_sample_rate.median()),
                              "years": [int(y) for y in (x.date.dropna().str[:4].min(), x.date.dropna().str[:4].max())] if x.date.notna().any() else None}
                             for s, x in g],
@@ -126,7 +126,7 @@ class Service:
             desc = self.tree.descendants(i) if not n.is_tip else [n.species]
             nodes.append({"id": i, "parent": n.parent, "age": n.age, "species": n.species, "name": n.name,
                           "common_name": self.common.get(n.species), "sampled": sum(s in have for s in desc), "total": len(desc),
-                          "reconstruct": self.node_block(i) is None})  # fmt: skip
+                          "reconstruct": self.node_block(i) is None, "calls": self.calls_for(i)})  # fmt: skip
         return clean({"meta": self.tree_meta, "nodes": nodes})
 
     # -- recordings ---------------------------------------------------------
@@ -141,7 +141,7 @@ class Service:
         if species:
             r = r[r.species == species]
         if call and call != "all":
-            r = r[r.call_type.isin(CALLS[call])]
+            r = r[r[call]]
         cols = ["record_id", "session", "species", "call_type", "note", "date", "location", "lat", "lon", "q_duration", "q_sample_rate", "q_snr_db", *SCALARS]
         return [clean(x) for x in r[cols].astype(object).where(r[cols].notna(), None).to_dict("records")]
 
@@ -212,15 +212,48 @@ class Service:
             raise KeyError(f"no node {node!r}")
         if self.tree.nodes[node].is_tip:
             return "This is a living species. Its real recordings are in the Acoustic Lab."
+        if not self.calls_for(node):
+            if self.tree.nodes[node].parent is None:
+                return "Baleen whales call with the larynx and toothed whales with nasal lips. A single voice for their common ancestor would average two different instruments, so none is given."
+            return "Whistles and pulsed calls are reconstructed for oceanic dolphin ancestors only, and baleen calls for baleen whale ancestors only. Outside those groups too few living species make the same kind of sound."
         have = set(self.ev.rec.species)
         sides = [sum(s in have for s in self.tree.descendants(c)) for c in self.tree.nodes[node].children]
         if sum(x > 0 for x in sides) < 2:
             return "Recordings exist on only one side of this split, so the data cannot place this ancestor."
         return None
 
-    def reconstruct(self, node: str, method: str, model: str, call: str = "all", progress=lambda *_: None) -> dict:
+    def calls_for(self, node: str) -> tuple[str, ...]:
+        """Call types that can be reconstructed here. The first is the default."""
+        for i in self.tree.path_to_root(node):
+            name = self.tree.nodes[i].name or ""
+            if name.startswith("Delphinidae"):
+                return ("whistle", "pulsed")
+            if name.startswith("Mysticeti"):
+                return ("baleen_call",)
+        return ()
+
+    def pick_call(self, node: str, call: str) -> str:
         if why := self.node_block(node):
             raise Unavailable(why)
+        ok = self.calls_for(node)
+        if call == "all":
+            return ok[0]
+        if call not in ok:
+            raise Unavailable("Baleen whales are compared on baleen calls only." if ok == ("baleen_call",) else "Oceanic dolphins are compared on whistles or pulsed calls only.")
+        return call
+
+    @cached_property
+    def published(self) -> dict:
+        return json.loads((ROOT / "data/reference/southall2019.json").read_text("utf8"))
+
+    def clicks(self, node: str) -> dict:
+        """Click frequencies from the literature. These recordings cannot hold most clicks."""
+        p = self.published["species"]
+        rows = [{"species": s, "low": p[s][1][0] * 1000, "high": p[s][1][1] * 1000} for s in self.tree.descendants(node) if s in p and p[s][1]]
+        return {"source": self.published["source"], "species": rows}
+
+    def reconstruct(self, node: str, method: str, model: str, call: str = "all", progress=lambda *_: None) -> dict:
+        call = self.pick_call(node, call)
         progress("Averaging living species, one vote per tape")
         t = self.traits(model, call)
         if len(t.species) < 5:
@@ -257,7 +290,7 @@ class Service:
                       "weights": sorted([{"species": a, "weight": float(w), "descendant": a in desc} for a, w in zip(t.species, s.weights)], key=lambda q: -abs(q["weight"])),
                       "embedding": {"dimensions": len(e.mean), "strength": float(np.linalg.norm(v) / np.mean(np.linalg.norm(A, axis=1))),
                                     "nearest": [{"species": t.species[i], "similarity": near[i]} for i in order[:6]] if method != "global" else []},
-                      "warnings": self.warnings(node, method)})  # fmt: skip
+                      "clicks": self.clicks(node), "warnings": self.warnings(node, method)})  # fmt: skip
 
     def peers(self, node: str, species: list[str]) -> tuple[str, list[int]]:
         for i in self.tree.path_to_root(node):
@@ -271,8 +304,6 @@ class Service:
         out = []
         n, desc = self.tree.nodes[node], self.tree.descendants(node)
         have = sum(s in set(self.ev.rec.species) for s in desc)
-        if n.parent is None:
-            out.append("Baleen whales sing with the larynx and toothed whales with nasal lips. Averaging across this split mixes two different instruments, so treat this node as a mathematical midpoint and not as a voice.")
         if method not in STATISTICAL:
             out.append("This method has no model of evolution, so it cannot say how uncertain it is.")
         if have < len(desc):
@@ -295,9 +326,8 @@ class Service:
     def generation_block(self, node: str) -> str | None:
         if why := self.node_block(node):
             return why
-        toothed = next(i for i, n in self.tree.nodes.items() if (n.name or "").startswith("Odontoceti"))
-        if node != toothed and toothed not in self.tree.path_to_root(node):
-            return "Sound is generated for toothed-whale ancestors only. Most baleen recordings here were digitised at rates too low to teach a generator what the voice sounds like."
+        if "whistle" not in self.calls_for(node):
+            return "Sound is generated for oceanic dolphin ancestors only. Most baleen recordings here were digitised at rates too low to teach a generator what the voice sounds like."
         return None
 
     def generate(self, node: str, method: str, call: str = "all", seed: int = 0, progress=lambda *_: None) -> dict:
@@ -305,6 +335,7 @@ class Service:
             raise Unavailable(why)
         if method not in STATISTICAL:
             raise Unavailable("Generation needs an uncertainty estimate. Choose a statistical method.")
+        call = self.pick_call(node, call)
         rec = self.reconstruct(node, method, "clap", call, progress)
         t = self.traits("clap", call)
         s = reconstruct(self.tree, t.species, t.scalars, node, method, observed_tip=True)

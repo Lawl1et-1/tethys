@@ -64,7 +64,7 @@ def synthetic_dataset():
             x = 0.4 * (np.sin(2 * np.pi * 6 * t) > 0) * np.sin(2 * np.pi * f * (1 + 0.05 * rng.normal()) * t) + 0.01 * rng.standard_normal(len(t))
             sf.write(RAW / f"{rid}.wav", x.astype(np.float32), sr)
             rows.append({"record_id": rid, "session": rid[:5], "species": sp, "common_name": "Test" + sp.split()[0], "note": "synthetic",
-                         "call_type": "tonal" if i % 2 else "pulsed", "date": None, "location": None, "lat": np.nan, "lon": np.nan})  # fmt: skip
+                         "call_type": ("tonal", "mixed", "tonal", "mixed", "tonal", "mixed", "pulsed", "pulsed")[i % 8], "date": None, "location": None, "lat": np.nan, "lon": np.nan})  # fmt: skip
     df = pd.DataFrame(rows)
     df = df.merge(pd.DataFrame([one(r) for r in df.record_id]), on="record_id")
     assert (df.status == "ok").all()

@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import type { Call, Method, Reconstruction, Status, TreeNode } from "../api";
 import { FeatureIntervals, ProfileChart, Weights } from "../components/charts";
 import { NodePicker, reconstructable } from "../components/NodePicker";
-import { CALLS, Fetching, JobProgress, Section, Select, methodOptions } from "../components/ui";
+import { callName, Fetching, JobProgress, Section, Select, methodOptions } from "../components/ui";
 import { age, short, value } from "../format";
 import { useGet, useJob } from "../hooks";
 
@@ -22,8 +22,10 @@ export default function Ancestors() {
   if (!tree || !status) return <Fetching error={error} retry={retry} what="the ancestral lab" />;
   if (!node) return <p className="state">No ancestor can be reconstructed yet. More species need recordings.</p>;
   const m = model || status.models[0]?.key;
-  const go = () => { if (r) setPrevious(r); start({ node, method, call, model: m }); };
-  const stale = r && (r.method !== method || r.call !== call || r.model !== m);
+  const calls = tree.nodes.find((n) => n.id === node)?.calls ?? [];
+  const asked = calls.includes(call) ? call : calls[0];
+  const go = () => { if (r) setPrevious(r); start({ node, method, call: asked, model: m }); };
+  const stale = r && (r.method !== method || r.call !== asked || r.model !== m);
   const other = previous && r && previous.method !== r.method ? previous : null;
   return (
     <div className="page">
@@ -32,7 +34,7 @@ export default function Ancestors() {
         <NodePicker nodes={tree.nodes} value={node} onChange={(id) => setQ({ node: id }, { replace: true })} />
         <div className="setup-form">
           <Select label="Method" value={method} onChange={setMethod} options={methodOptions(status)} />
-          <Select label="Evidence" value={call} onChange={setCall} options={CALLS} />
+          <Select label="Sound" value={asked} onChange={setCall} options={calls.map((c) => [c, callName(c)])} />
           {status.models.length > 0 && <Select label="Embedding model" value={m} onChange={setModel} options={status.models.map((x) => [x.key, x.label])} />}
           <button className="button warm" disabled={busy || !m} onClick={go}>{busy ? "Reconstructing…" : "Reconstruct"}</button>
           {stale && !busy && <p className="muted small">Settings changed. Run again to update the result below.</p>}
@@ -42,7 +44,7 @@ export default function Ancestors() {
       {!r && !busy && !je && <p className="state muted">Nothing computed yet for this ancestor. Press Reconstruct to run it.</p>}
       {r && <div className={busy ? "results dim" : "results"}>
         <Section title={r.name ?? `Ancestor of ${r.descendants.length} species`}>
-          <p className="wide">Lived about {age(r.age)}. Method: {r.method_label}, using {r.weights.length} living species, {r.evidence_species.length} of them its descendants.</p>
+          <p className="wide">Lived about {age(r.age)}. Sound: {callName(r.call).toLowerCase()}. Method: {r.method_label}, using {r.weights.length} living species, {r.evidence_species.length} of them its descendants.</p>
           {r.warnings.map((w) => <p className="warn" key={w}>{w}</p>)}
         </Section>
         <Section title="Estimated acoustic features">
@@ -61,8 +63,13 @@ export default function Ancestors() {
               : <p>The estimate sits at the average of all species, so it carries no distinct character.</p>}
           </Section>
         </div>
+        {r.clicks.species.length > 0 && <Section title="Clicks, from published studies">
+          <p className="wide">Clicks are not reconstructed. Most of them are too high in pitch for these recordings to hold, so these are peak frequencies published for the living descendants.</p>
+          <div className="scroll-x"><table><thead><tr><th>Species</th><th>Published click peak</th></tr></thead><tbody>{r.clicks.species.map((c) => <tr key={c.species}><th><em>{c.species}</em></th><td className="num">{c.low === c.high ? value(c.low, "Hz") : `${value(c.low, "Hz")} to ${value(c.high, "Hz")}`}</td></tr>)}</tbody></table></div>
+          <p className="muted small">Source: {r.clicks.source}</p>
+        </Section>}
         {other && <Section title="Compared with your previous run"><div className="scroll-x"><table><thead><tr><th>Feature</th><th>{r.method_label}</th><th>{other.method_label}</th></tr></thead><tbody>{Object.keys(r.features).map((k) => <tr key={k}><th>{status.features[k].label}</th><td className="num">{value(r.features[k].value, status.features[k].unit)}</td><td className="num">{value(other.features[k].value, status.features[k].unit)}</td></tr>)}</tbody></table></div></Section>}
-        <p><Link className="button warm" to={`/listen?node=${r.node}`}>Turn this estimate into sound</Link></p>
+        {r.call !== "baleen_call" && <p><Link className="button warm" to={`/listen?node=${r.node}&call=${r.call}`}>Turn this estimate into sound</Link></p>}
       </div>}
     </div>
   );

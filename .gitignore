@@ -10,3 +10,6 @@ data/processed/
 data/metadata/
 models/*.pt
 experiments/cache/
+data/v2/
+data/v2_fixed/
+results/v2/listen/

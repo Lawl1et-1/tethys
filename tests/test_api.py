@@ -36,8 +36,8 @@ def test_status_and_tree(api):
 
 
 def test_recordings_filter_audio_and_view(api):
-    r = api.get("/api/recordings", params={"species": "Orcinus orca", "call": "tonal"}).json()
-    assert len(r) == 4 and {x["call_type"] for x in r} == {"tonal"}
+    r = api.get("/api/recordings", params={"species": "Orcinus orca", "call": "whistle"}).json()
+    assert len(r) == 6 and {x["call_type"] for x in r} == {"tonal", "mixed"}
     rid = r[0]["record_id"]
     x, sr = sf.read(io.BytesIO(api.get(f"/api/recordings/{rid}/audio").content))
     assert sr == 48000 and abs(len(x) / sr - 0.5) < 0.01
@@ -71,9 +71,20 @@ def test_refusals_are_explained(api):
     tree = api.get("/api/tree").json()["nodes"]
     root = next(n["id"] for n in tree if n["parent"] is None)
     r = api.post("/api/generate", json={"node": root})
-    assert r.status_code == 409 and "toothed-whale" in r.json()["detail"]
+    assert r.status_code == 409 and "different instruments" in r.json()["detail"]
     j = finish(api, api.post("/api/reconstruct", json={"node": "t_Orcinus_orca"}))
     assert j["state"] == "failed" and "living species" in j["error"]
+
+
+def test_only_comparable_voices_are_reconstructed(api, delphinidae):
+    nodes = {(n["name"] or "").split(" ")[0]: n for n in api.get("/api/tree").json()["nodes"] if n["species"] is None}
+    assert nodes["Delphinidae"]["calls"] == ["whistle", "pulsed"]
+    for name in ("Crown", "Odontoceti", "Delphinoidea"):
+        assert not nodes[name]["reconstruct"] and nodes[name]["calls"] == []
+    j = finish(api, api.post("/api/reconstruct", json={"node": delphinidae, "call": "baleen_call"}))
+    assert j["state"] == "failed" and "whistles or pulsed" in j["error"]
+    j = finish(api, api.post("/api/reconstruct", json={"node": delphinidae}))
+    assert j["result"]["call"] == "whistle" and "Southall" in j["result"]["clicks"]["source"]
 
 
 def test_files_outside_the_build_are_not_served(api):

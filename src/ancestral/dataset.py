@@ -10,7 +10,20 @@ import pandas as pd
 from ancestral.acoustic_features.features import SCALARS, to_model_space
 from ancestral.config import EMBEDDINGS, PROCESSED
 
-CALLS = {"all": None, "tonal": ("tonal", "mixed"), "pulsed": ("pulsed", "mixed")}
+CALLS = ("all", "whistle", "pulsed", "baleen_call")
+BALEEN = ("Balaena ", "Balaenoptera ", "Caperea ", "Eschrichtius ", "Eubalaena ", "Megaptera ")
+
+
+def label_calls(df: pd.DataFrame, detected: Path) -> pd.DataFrame:
+    """Which call types each recording holds: detected from the sound, or read from the note if detection has not run."""
+    if detected.exists():
+        d = pd.read_parquet(detected, columns=["record_id", "whistle", "pulsed", "baleen_call", "excluded"])
+        d[["whistle", "pulsed", "baleen_call"]] = (d[["whistle", "pulsed", "baleen_call"]] > 0).to_numpy() & d.excluded.isna().to_numpy()[:, None]
+        out = df.merge(d.drop(columns="excluded"), on="record_id", how="left")
+        out[["whistle", "pulsed", "baleen_call"]] = out[["whistle", "pulsed", "baleen_call"]].astype("boolean").fillna(False).astype(bool)
+        return out
+    baleen = df.species.str.startswith(BALEEN)
+    return df.assign(whistle=df.call_type.isin(("tonal", "mixed")) & ~baleen, pulsed=df.call_type.isin(("pulsed", "mixed")) & ~baleen, baleen_call=baleen)
 
 
 @dataclass
@@ -29,6 +42,7 @@ class Evidence:
         self.all = df
         pre = "m_" if matched else ""
         self.rec = df[(df.status == "ok") & df[pre + "dominant_hz"].notna()].reset_index(drop=True)
+        self.rec = label_calls(self.rec, processed.parent / "v2_fixed" / "recordings.parquet")
         self.S = np.column_stack([to_model_space(k, np.maximum(self.rec[pre + k].to_numpy(float), 1e-3)) for k in SCALARS])
         self.P = np.stack([np.asarray(p, float) for p in self.rec[pre + "profile"]])
         self.E: dict[str, np.ndarray] = {}
@@ -44,8 +58,8 @@ class Evidence:
 
     def rows(self, call: str = "all", exclude_sessions: set[str] = frozenset()) -> np.ndarray:
         m = ~self.rec.session.isin(exclude_sessions).to_numpy()
-        if CALLS[call]:
-            m &= self.rec.call_type.isin(CALLS[call]).to_numpy()
+        if call != "all":
+            m &= self.rec[call].to_numpy()
         return np.flatnonzero(m)
 
     def traits(self, model: str | None = None, call: str = "all", rows: np.ndarray | None = None,
