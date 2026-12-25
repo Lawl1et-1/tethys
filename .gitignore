@@ -13,3 +13,8 @@ experiments/cache/
 data/v2/
 data/v2_fixed/
 results/v2/listen/
+data/locked/
+data/raw_extra/
+data/external/
+data/v3/
+results/v3/listen/
