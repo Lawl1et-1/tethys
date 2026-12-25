@@ -18,3 +18,4 @@
 - 00:45 Harbour porpoise tape 61074, a negative control, holds clear dolphin whistles on the spectrogram. It is left out of the false-alarm rate, and both rates are reported.
 - 00:50 Detector rule chosen on the even half of the control tapes: at least 0.1 s, 11 dB and 80% of frames. Odd half, sperm whales: 5 of 31 clips give a whistle. Two of these name dolphin whistles in their note and two hold artificial playback tones; that leaves 1 of 27.
 - 00:50 Recall on the hand-marked modern clips is about 67%, below the 80% target. Most of the missed whistles are faint. As the protocol says, the false-alarm target wins.
+- 00:55 Full model checked on 24 simulated data sets: intervals of 50, 80 and 95% cover 50, 79 and 93% of hidden species. The balance between tree and mean is recovered only roughly (correlation 0.40). Error in simulation: full model 0.652, old method 0.676, group mean 0.677. Large gains are not expected.

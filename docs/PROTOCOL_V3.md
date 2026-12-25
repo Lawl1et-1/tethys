@@ -102,7 +102,7 @@ Nothing is retuned afterwards. If the winner loses, the app keeps the old method
 
 All were made before any model was fitted to real data or any prediction error was computed.
 
-- **Shared tapes stay, but are hidden whole.** The text above says tapes with several species are never used. That would remove a third of the shared recordings for no reason. Instead, when a species is hidden, every tape it shares is hidden for all species.
+- **Shared tapes stay, but are hidden whole.** The text above says tapes with several species are never used. That would throw away recordings for no reason. Instead, when a species is hidden, every tape it shares is hidden for all species.
 - **A tape needs at least 3 calls** of a type to count. A mean over one or two calls says little about a tape.
 - **Negative controls.** Harbour porpoise tape 61074 holds clear dolphin whistles on its spectrogram, and so do sperm whale clips whose note names dolphin whistles. Playback of artificial tones is also present in two clips. Both rates, with and without these clips, are reported.
 - **The dated tree is drawn uniformly** at each step of the full model, so all 150 count the same.
