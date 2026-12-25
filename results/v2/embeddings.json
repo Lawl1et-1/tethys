@@ -1,0 +1,82 @@
+[
+ {
+  "model": "beats",
+  "training_data": "AudioSet only",
+  "dimensions": 10,
+  "seed": 11,
+  "toothed": {
+   "species": 19,
+   "cosine": 0.023,
+   "shuffled": 0.0,
+   "p": 0.2062,
+   "permutations": 5000
+  },
+  "baleen": {
+   "species": 7,
+   "cosine": 0.444,
+   "shuffled": -0.023,
+   "p": 0.089,
+   "permutations": 5000
+  }
+ },
+ {
+  "model": "clap",
+  "training_data": "no Watkins source listed by its authors",
+  "dimensions": 10,
+  "seed": 11,
+  "toothed": {
+   "species": 19,
+   "cosine": 0.032,
+   "shuffled": 0.001,
+   "p": 0.194,
+   "permutations": 5000
+  },
+  "baleen": {
+   "species": 7,
+   "cosine": 0.47,
+   "shuffled": -0.026,
+   "p": 0.1152,
+   "permutations": 5000
+  }
+ },
+ {
+  "model": "ast",
+  "training_data": "ImageNet and AudioSet",
+  "dimensions": 10,
+  "seed": 11,
+  "toothed": {
+   "species": 19,
+   "cosine": -0.023,
+   "shuffled": 0.004,
+   "p": 0.7578,
+   "permutations": 5000
+  },
+  "baleen": {
+   "species": 7,
+   "cosine": 0.405,
+   "shuffled": -0.02,
+   "p": 0.0886,
+   "permutations": 5000
+  }
+ },
+ {
+  "model": "beats_bio",
+  "training_data": "trained on Watkins: not valid here",
+  "dimensions": 10,
+  "seed": 11,
+  "toothed": {
+   "species": 19,
+   "cosine": 0.026,
+   "shuffled": 0.003,
+   "p": 0.2058,
+   "permutations": 5000
+  },
+  "baleen": {
+   "species": 7,
+   "cosine": 0.333,
+   "shuffled": -0.006,
+   "p": 0.1026,
+   "permutations": 5000
+  }
+ }
+]
