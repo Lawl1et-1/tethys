@@ -1,0 +1,20 @@
+# Night log, 26 December 2026
+
+## Rules for the night
+
+- The new model goes live only if, on the locked tapes, its toothed-whale MAE is lower than the old method's and the whole 95% interval of the paired difference is in its favour. Same data, same scales.
+- Otherwise the old method stays, on the improved data, and the Validation page says so.
+- The final test runs once. No retuning afterwards.
+- Both versions stay behind a config switch.
+- A step that fails twice, or takes more than twice its estimate, is saved, logged and left.
+- If the modelling is not finished by 05:00 it continues in the background and the ocean starts. Frame rates are measured once heavy jobs are done.
+- One commit per step. At least 10 GB free on C: and D:. Only files made or downloaded by this project are deleted. No push, no publishing, no purchases, no system settings.
+- At the end: all tests, every page and control, the app left running, `MORNING_SUMMARY.md` in simple French.
+
+## Log
+
+- 00:20 Protocol and six candidates committed (`aeaf520`) before any fitting.
+- 00:35 Moved a 347 MB audio model from C: to `D:\cache\esp`. `ESP_CACHE_HOME` must point there.
+- 00:45 Harbour porpoise tape 61074, a negative control, holds clear dolphin whistles on the spectrogram. It is left out of the false-alarm rate, and both rates are reported.
+- 00:50 Detector rule chosen on the even half of the control tapes: at least 0.1 s, 11 dB and 80% of frames. Odd half, sperm whales: 5 of 31 clips give a whistle. Two of these name dolphin whistles in their note and two hold artificial playback tones; that leaves 1 of 27.
+- 00:50 Recall on the hand-marked modern clips is about 67%, below the 80% target. Most of the missed whistles are faint. As the protocol says, the false-alarm target wins.
