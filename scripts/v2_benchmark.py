@@ -68,9 +68,11 @@ def meta() -> dict:
             "lambdas": M.LAMBDAS.round(2).tolist(), "noise": M.NOISE.tolist(), "shrink": M.SHRINK.tolist(), "bootstrap": BOOT}  # fmt: skip
 
 
-def main(table="measured", name="ablation"):
+def main(table="measured", name="ablation", folder="v2"):
     frozen = json.loads((OUT / "benchmark.json").read_text())
-    groups = B.load(table, species=None if table == "measured" else frozen["species"])
+    groups = B.load(table, species=None if table == "measured" else frozen["species"], folder=folder)
+    if folder != "v2":  # a second benchmark, frozen on its own and never mixed with the first
+        frozen = B.freeze(groups, OUT / f"benchmark_{folder}.json")
     scale = B.scales(frozen)
     if table == "measured":
         assert {k: g.species for k, g in groups.items()} == frozen["species"], "benchmark changed"

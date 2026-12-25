@@ -1,0 +1,7 @@
+{
+ "half_vs_half_all": 1.1764431308622056,
+ "half_vs_half_toothed": 0.9643030724015406,
+ "species": 25,
+ "note": "two halves differ by twice the error of the full average, so a perfect model would still score about half of this",
+ "seed": 11
+}

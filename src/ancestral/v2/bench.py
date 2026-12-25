@@ -43,10 +43,11 @@ def body_length() -> dict[str, float]:
     return dict(zip(t.species, t.length_m))
 
 
-def load(table: str = "measured", min_recordings: int = 5, min_values: int = 3, species: dict | None = None) -> dict[str, Group]:
+def load(table: str = "measured", min_recordings: int = 5, min_values: int = 3, species: dict | None = None,
+         folder: str = "v2") -> dict[str, Group]:  # fmt: skip
     from ancestral.phylogeny.tree import Phylogeny
 
-    d = pd.read_parquet(ROOT / "data/v2" / f"{table}.parquet")
+    d = pd.read_parquet(ROOT / "data" / folder / f"{table}.parquet")
     z = np.load(ROOT / "data/phylogeny/lloyd_slater_sample.npz")
     names, size = list(z["species"]), body_length()
     tree = Phylogeny.from_json(ROOT / "data/phylogeny/cetacea.json")

@@ -15,7 +15,8 @@ from ancestral.preprocessing.audio import load  # noqa: E402
 from ancestral.v2.calls import FEATURES, UPPER, find_calls, noise_features  # noqa: E402
 from ancestral.v2.clean import remove_hum  # noqa: E402
 
-OUT = ROOT / "data" / "v2"
+STRICT = "--frozen" not in sys.argv  # --frozen rebuilds the data of the frozen benchmark
+OUT = ROOT / "data" / ("v2_fixed" if STRICT else "v2")
 REF = json.loads((ROOT / "data/reference/southall2019.json").read_text())["species"]
 BALEEN = {s for s, v in REF.items() if v[1] is None and s.split()[0] in ("Balaena", "Balaenoptera", "Eschrichtius", "Eubalaena", "Megaptera")}
 NO_ANIMAL = re.compile(r"\b(no (whale|animal|dolphin)s?( sounds?)?\b|nothing heard|narration only|voices? only|ambient only|noise only|calibration)", re.I)
@@ -39,7 +40,7 @@ def one(job):
     x, sr = load(RAW / f"{rid}.wav")
     x = x[: int(30 * sr)]
     x, hum = remove_hum(x, sr)
-    calls, _ = find_calls(x, sr, group)
+    calls, _ = find_calls(x, sr, group, STRICT)
     base = {"record_id": rid, "hum": len(hum), "cut": bool(calls) and group == "baleen" and float(np.median([c.features.get("edge", 0.0) for c in calls])) >= 0.5}
     rows = [{**base, "kind": c.kind, "start": c.start, "end": c.end, **{k: v for k, v in c.features.items() if k != "edge"}} for c in calls]
     noise = [{**base, "kind": k, **noise_features(x, sr, k)} for k in (("baleen_call",) if group == "baleen" else ("whistle", "pulsed"))]

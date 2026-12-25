@@ -186,12 +186,18 @@ def baleen(x, sr) -> list[Call]:
     return [c for _, c in sorted(out, key=lambda c: -c[0])[:MAX_CALLS]]
 
 
-def find_calls(x: np.ndarray, sr: int, group: str) -> tuple[list[Call], int]:
+def find_calls(x: np.ndarray, sr: int, group: str, strict: bool = True) -> tuple[list[Call], int]:
+    """strict drops whistles found inside a broadband burst, where ridges appear
+    by chance. The frozen benchmark was built before this rule (strict=False)."""
     if sr > 48000:
         x, sr = resample(x, sr, 48000), 48000
     if group == "baleen":
         return baleen(x, sr), sr
     w = whistles(x, sr)
+    if strict:
+        burst = [b for b in broadband(x, sr) if b.kind == "pulsed"]
+        inside = lambda c: sum(max(0.0, min(c.end, b.end) - max(c.start, b.start)) for b in burst)  # noqa: E731
+        w = [c for c in w if c.kind != "whistle" or inside(c) <= 0.5 * (c.end - c.start)]
     return w + broadband(x, sr, w), sr
 
 
