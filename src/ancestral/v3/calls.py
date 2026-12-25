@@ -116,6 +116,8 @@ def pulse_rate(x: np.ndarray, sr: int) -> tuple[float, float]:
     if not len(peak):
         return np.nan, 0.0
     best = r[peak].max()
+    if best <= 0:
+        return np.nan, 0.0
     k = peak[r[peak] >= 0.8 * best][0]  # the shortest strong period, not a multiple of it
     return float(sr / lag[k]), float(best)
 
@@ -123,7 +125,7 @@ def pulse_rate(x: np.ndarray, sr: int) -> tuple[float, float]:
 def pulsed(x: np.ndarray, sr: int, found: list[dict], stacks: list[dict]) -> list[dict]:
     """Broadband sound of at least 80 ms, or a stack of sidebands, with a clear pulse rate."""
     n, h = int(0.008 * sr), int(0.002 * sr)
-    if len(x) < 10 * n:
+    if len(x) < 10 * n or sr < 4000:
         return []
     i = np.arange(0, len(x) - n, h)
     P = np.abs(np.fft.rfft(np.lib.stride_tricks.sliding_window_view(x, n)[i] * np.hanning(n), axis=1)).T ** 2
