@@ -106,3 +106,4 @@ All were made before any model was fitted to real data or any prediction error w
 - **A tape needs at least 3 calls** of a type to count. A mean over one or two calls says little about a tape.
 - **Negative controls.** Harbour porpoise tape 61074 holds clear dolphin whistles on its spectrogram, and so do sperm whale clips whose note names dolphin whistles. Playback of artificial tones is also present in two clips. Both rates, with and without these clips, are reported.
 - **The dated tree is drawn uniformly** at each step of the full model, so all 150 count the same.
+- **Body length.** Five toothed species of the tree have no length in the source used (Slater et al. 2010). They take the length of their closest relative that has one.

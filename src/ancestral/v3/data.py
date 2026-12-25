@@ -104,13 +104,13 @@ def world() -> tuple[list[str], World]:
     z = np.load(ROOT / "data/phylogeny/lloyd_slater_toothed.npz")
     names = [str(s) for s in z["species"]]
     tree = Phylogeny.from_json(ROOT / "data/phylogeny/cetacea.json")
-    size = pd.read_csv(ROOT / "data/reference/body_length_m.csv").set_index("species").length_m
-    tips = [tree.tip_of[ON_TREE.get(s, s)] for s in names]
-    M = tree.shared_matrix(tips, tips)
-    return names, World(M - M.min(), z["shared"], np.log2(size.reindex([ON_TREE.get(s, s) for s in names]).to_numpy(float)))
-
-
-ON_TREE: dict[str, str] = {}  # species whose version 1 tree uses another name
+    M = tree.shared_matrix([tree.tip_of[s] for s in names], [tree.tip_of[s] for s in names])
+    known = pd.read_csv(ROOT / "data/reference/body_length_m.csv").set_index("species").length_m
+    size = known.reindex(names).to_numpy(float).copy()
+    has = np.isfinite(size)
+    for i in np.flatnonzero(~has):  # no length in the source: take the closest relative that has one
+        size[i] = np.exp(np.log(size[has][M[i, has] >= M[i, has].max() - 1e-6]).mean())
+    return names, World(M - M.min(), z["shared"].astype(float), np.log2(size))
 
 
 def pack(rows: list[tuple[pd.DataFrame, int]], names: list[str], traits: list[str]) -> Units:
@@ -128,7 +128,9 @@ def calls(part: str) -> pd.DataFrame:
             raise PermissionError("The locked tapes stay closed until a winner is committed.")
         if subprocess.run(["git", "status", "--porcelain", str(WINNER), "src/ancestral/v3"], cwd=ROOT, capture_output=True, text=True).stdout.strip():
             raise PermissionError("Commit the winner and the code first.")
-        return pd.read_parquet(ROOT / "data/locked/calls.parquet")
+        out = json.loads((ROOT / "results/v3/locked_excluded.json").read_text())
+        d = pd.read_parquet(ROOT / "data/locked/calls.parquet")
+        return d[~d.session.isin(out["tapes"]) & ~d.record_id.isin(out["clips"])].reset_index(drop=True)
     return pd.read_parquet(ROOT / f"data/v3/calls_{part}.parquet")
 
 
