@@ -1,0 +1,30 @@
+# Every tunable of the pipeline lives here.
+source:
+  repo: ivangtorre/watkins-marine-mammal-full-cuts
+  name: Watkins Marine Mammal Sound Database (WHOI), full cuts
+selection:
+  min_recordings: 12        # species with fewer usable recordings are left out
+  min_sessions: 2           # distinct tapes; one tape is one recording situation
+  max_per_species: 60
+  max_per_session: 12       # stops one long tape from defining a species
+  min_duration: 0.15        # seconds
+  max_duration: 60.0
+  max_group_mb: 420         # skip remote file blocks larger than this
+  seed: 7
+audio:
+  sample_rate: 48000        # analysis rate after resampling (CLAP native)
+  segment_seconds: 5.0
+  min_native_rate: 500
+features:
+  n_bands: 64               # log-spaced spectral profile
+  band_min_hz: 20
+  band_max_hz: 20000
+  matched_max_hz: 9000      # equipment control: band shared by all recorders above 20 kHz
+  n_fft_seconds: 0.046
+reconstruction:
+  default_method: pagel     # lets the data decide how much the tree matters
+  tree: data/phylogeny/cetacea.json
+validation:
+  permutations: 500
+  bootstrap: 1000
+  seed: 11

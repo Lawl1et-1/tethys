@@ -1,0 +1,12 @@
+.venv*/
+__pycache__/
+.pytest_cache/
+node_modules/
+frontend/dist/
+# Recordings belong to WHOI and are fetched by script, never redistributed here.
+data/raw/
+data/embeddings/
+data/processed/
+data/metadata/
+models/*.pt
+experiments/cache/

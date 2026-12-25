@@ -1,0 +1,24 @@
+{
+ "all": {
+  "method": "pagel",
+  "n_permutations": 500,
+  "n_species": 28,
+  "mae": 0.5865027297327879,
+  "mae_null_mean": 0.8411618107226368,
+  "mae_p": 0.001996007984031936,
+  "cosine": 0.37208791563929366,
+  "cosine_null_mean": 0.003381193259900604,
+  "cosine_p": 0.001996007984031936
+ },
+ "toothed": {
+  "method": "pagel",
+  "n_permutations": 500,
+  "n_species": 21,
+  "mae": 0.8345674122643546,
+  "mae_null_mean": 0.8727825552766227,
+  "mae_p": 0.033932135728542916,
+  "cosine": 0.04311976101522361,
+  "cosine_null_mean": 0.00348633344889173,
+  "cosine_p": 0.14570858283433133
+ }
+}
