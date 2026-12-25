@@ -1,0 +1,14 @@
+{"source": "Southall et al. 2019, Aquatic Mammals 45(2): 125-232, Appendices 1 to 3, doi 10.1578/AM.45.2.2019.125",
+ "columns": "social sounds [low, high] kHz; echolocation peak frequency [low, high] kHz; null = not given",
+ "species": {
+  "Balaena mysticetus": [[0.02, 6], null], "Balaenoptera acutorostrata": [[0.09, 9], null], "Balaenoptera physalus": [[0.01, 1], null],
+  "Eschrichtius robustus": [[0.01, 20], null], "Eubalaena australis": [[0.02, 2.2], null], "Eubalaena glacialis": [[0.02, 22], null],
+  "Megaptera novaeangliae": [[0.02, 24], null],
+  "Delphinapterus leucas": [[0.1, 21], [40, 120]], "Monodon monoceros": [[0.3, 24], [53, 53]], "Inia geoffrensis": [[0.06, 48], [55, 138]],
+  "Phocoena phocoena": [null, [125, 200]], "Physeter catodon": [[0.4, 9], [3, 26]],
+  "Delphinus delphis": [[0.3, 44], [25, 35]], "Globicephala macrorhynchus": [[2, 40], [3, 13]], "Globicephala melas": [[0.1, 24], null],
+  "Grampus griseus": [[0.1, 29], [24, 131]], "Lagenodelphis hosei": [[4.3, 24], null], "Lagenorhynchus acutus": [[0.1, 20], [44, 86]],
+  "Lagenorhynchus albirostris": [[1, 47], [82, 98]], "Orcinus orca": [[0.1, 75], [22, 80]], "Peponocephala electra": [[1, 25], [21, 38]],
+  "Pseudorca crassidens": [[3, 9], [25, 87]], "Stenella attenuata": [[3, 22], [83, 83]], "Stenella coeruleoalba": [[1, 34], null],
+  "Stenella frontalis": [[1, 32], [44, 86]], "Stenella longirostris": [[0.8, 26], [33, 81]], "Steno bredanensis": [[3, 29], [16, 29]],
+  "Tursiops truncatus": [[0.1, 165], [23, 102]]}}
