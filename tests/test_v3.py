@@ -1,8 +1,12 @@
+import sys
+from pathlib import Path
+
 import numpy as np
 import pytest
 
 from ancestral.v3.calls import find, pulse_rate
 
+ROOT = Path(__file__).resolve().parents[1]
 RNG = np.random.default_rng(1)
 
 
@@ -57,3 +61,42 @@ def test_pulse_rate(rate):
         x[int(s * sr) : int(s * sr) + 20] += pulse
     got, r = pulse_rate(x + 0.02 * RNG.standard_normal(len(x)), sr)
     assert abs(got / rate - 1) < 0.05 and r > 0.5
+
+
+def test_shared_tapes_cover_renamed_species_and_modern_days():
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from v3_select import shared_tapes
+
+    if not (ROOT / "data/metadata/locked.parquet").exists():
+        pytest.skip("archive not downloaded")
+    h = shared_tapes()
+    assert "58021" in h["Delphinus capensis"]
+    assert "azores-2026-07-16" in h["Grampus griseus"] & h["Tursiops truncatus"]
+
+
+def test_cut_values_are_pushed_above_their_limit():
+    from ancestral.v3.bayes import fit
+    from ancestral.v3.models import Units, World
+
+    rng = np.random.default_rng(0)
+    S = 12
+    C = np.repeat((0.5 * np.ones((S, S)) + 0.5 * np.eye(S))[None], 2, 0)
+    sp = np.repeat(np.arange(S), 3)
+    true = rng.standard_normal(S)
+    true[0] = 2.0
+    Y = (true[sp] + rng.normal(0, 0.2, len(sp)))[:, None]
+    bound = np.full_like(Y, np.nan)
+    bound[sp == 0] = 0.0  # known only to lie above 0
+    Y[sp == 0] = np.nan
+    u = Units(Y, bound, np.full_like(Y, 0.01), sp, np.zeros(len(sp), int), np.full(len(sp), 16.0))
+    _, post, _ = fit(u, World(C[0], C, np.zeros(S) + rng.normal(0, 0.1, S)), None, 300, 100, 0, keep=True)
+    x = post["species"][:, 0, 0]
+    assert x.mean() > 0.2 and x.std() > 0.15  # above the limit, and honest about not knowing how far
+
+
+def test_the_locked_tapes_need_a_committed_winner(tmp_path, monkeypatch):
+    from ancestral.v3 import data
+
+    monkeypatch.setattr(data, "WINNER", tmp_path / "winner.json")
+    with pytest.raises(PermissionError):
+        data.calls("locked")

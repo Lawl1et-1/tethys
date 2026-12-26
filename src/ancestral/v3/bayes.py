@@ -6,8 +6,10 @@
 
 The ratio of the two covariances is the balance between tree and group mean,
 learned per trait. Covariances have half-t scales and correlations pulled hard
-toward zero (Huang and Wand 2013, nu = 6). The dated tree is drawn anew at every
-step, which averages over all 150. Gibbs sampling: every step is exact.
+toward zero (Huang and Wand 2013, nu = 20: prior SD of a correlation 0.22).
+Gibbs sampling: every step is an exact conditional draw, except that the dated
+tree is drawn uniformly at each step. That averages over all 150 trees and
+ignores what the calls themselves say about the tree.
 Traits are standardised with training data only.
 """
 from __future__ import annotations
@@ -16,11 +18,12 @@ import warnings
 
 import numpy as np
 from scipy.linalg import cholesky, solve_triangular
-from scipy.stats import truncnorm, wishart
+from scipy.special import ndtr, ndtri
+from scipy.stats import wishart
 
 from ancestral.v3.models import MODERN, PUBLISHED, Units, World
 
-NU, SCALE = 6.0, 0.7
+NU, SCALE = 20.0, 0.7
 SD_SIZE, SD_PUBLISHED, SD_MODERN, SD_RATE = 0.15, 0.5, 0.3, 0.15  # priors, in SDs of the trait
 
 
@@ -85,9 +88,14 @@ def fit(u: Units, w: World, i: int | None, draws=1500, burn=500, seed=0, keep=Fa
             PR[q], ar[q] = _draw_cov(rng, E.T @ E, m.sum(), ar[q])
         # Unit values given everything else; missing entries follow from the other traits.
         y = Y.copy()
-        if low.any():
-            sd = np.sqrt(V[low])
-            y[low] = truncnorm.rvs((B[low] - X[low]) / sd, 60, loc=X[low], scale=sd, random_state=rng)
+        for r, j in zip(*np.nonzero(low)):
+            # The true value is integrated out first; drawing the two in turn would hardly move.
+            p = PR[int(pub[r])]
+            m = M[r, j] - (p[j] @ (X[r] - M[r]) - p[j, j] * (X[r, j] - M[r, j])) / p[j, j]
+            sd = np.sqrt(1 / p[j, j] + V[r, j])
+            y[r, j] = m - sd * ndtri(max(rng.uniform() * ndtr((m - B[r, j]) / sd), 1e-300))
+            c = p[j, j] + 1 / V[r, j]
+            X[r, j] = (p[j, j] * m + y[r, j] / V[r, j]) / c + rng.standard_normal() / np.sqrt(c)
         obs = seen | low
         for q, m in enumerate((~pub, pub)):
             if m.any():

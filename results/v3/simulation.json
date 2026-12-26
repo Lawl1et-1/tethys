@@ -1,22 +1,24 @@
 {
- "replicates": 24,
+ "replicates": 36,
  "hidden_mae": {
-  "full": 0.6523,
-  "old": 0.6755,
-  "b_trees": 0.6719,
-  "mean": 0.6773
+  "full": 0.6598,
+  "old": 0.6734,
+  "b_trees": 0.6745,
+  "mean": 0.6811
  },
  "full_coverage_50_80_95": [
-  0.496,
+  0.514,
   0.792,
-  0.929
+  0.938
  ],
  "old_coverage_50_80_95": [
-  0.54,
-  0.838,
-  0.956
+  0.579,
+  0.858,
+  0.975
  ],
- "balance_correlation": 0.401,
- "balance_80_coverage": 0.75,
- "species_80_coverage": 0.746
+ "balance_correlation": 0.362,
+ "balance_80_coverage": 0.672,
+ "species_80_coverage": 0.757,
+ "species_with_limits_80_coverage": 0.76,
+ "species_with_limits": 638
 }
