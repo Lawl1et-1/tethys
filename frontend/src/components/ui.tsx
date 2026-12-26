@@ -12,7 +12,8 @@ export function JobProgress({ job, error }: { job: Job<unknown> | null; error: s
   if (error) return <p className="error" role="alert">{error}</p>;
   if (!job) return null;
   const done = job.state === "done";
-  return (
+  return (<>
+    {!done && job.part != null && <div className="progress" role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(job.part * 100)}><i style={{ transform: `scaleX(${job.part})` }} /></div>}
     <ol className="stages" role="status" aria-label="Progress">
       {job.stages.map((s, i) => {
         const last = i === job.stages.length - 1 && !done;
@@ -21,7 +22,7 @@ export function JobProgress({ job, error }: { job: Job<unknown> | null; error: s
       })}
       {job.state === "queued" && <li className="now">Waiting for the analysis worker</li>}
     </ol>
-  );
+  </>);
 }
 
 export function Select<T extends string>({ label, value, onChange, options, disabled }: { label: string; value: T; onChange: (v: T) => void; options: [T, string][]; disabled?: boolean }) {
@@ -33,8 +34,9 @@ export function Select<T extends string>({ label, value, onChange, options, disa
 }
 export const CALLS: [Call, string][] = [["all", "All sounds"], ["whistle", "Whistles"], ["pulsed", "Pulsed calls"], ["baleen_call", "Baleen calls"]];
 export const callName = (c: Call) => CALLS.find(([k]) => k === c)?.[1] ?? c;
-export const methodOptions = (s: Status, statistical = false) =>
-  (Object.entries(s.methods) as [Method, string][]).filter(([k]) => !statistical || ["brownian", "pagel", "ou"].includes(k));
+export const methodOptions = (s: Status, statistical = false): [Method, string][] => s.ancestor_version === 3
+  ? (s.ancestor_models ?? []).map((m) => [m.key, m.live ? `${m.label}, in use` : m.label])
+  : (Object.entries(s.methods) as [Method, string][]).filter(([k]) => !statistical || ["brownian", "pagel", "ou"].includes(k));
 
 export function Section({ title, children, aside }: { title: string; children: ReactNode; aside?: ReactNode }) {
   return <section className="block"><header><h2>{title}</h2>{aside}</header>{children}</section>;

@@ -40,6 +40,7 @@ export function useJob<T>(url: string) {
       if (!c.signal.aborted) setBusy(false);
     }
   }, [url]);
+  const cancel = useCallback(() => { ctl.current?.abort(); setBusy(false); setJob(null); }, []);
   useEffect(() => () => ctl.current?.abort(), []);
-  return { job, result, error, busy, start, reset };
+  return { job, result, error, busy, start, reset, cancel };
 }

@@ -1,7 +1,9 @@
 """HTTP layer. Run: uvicorn backend.main:app --port 8017"""
 from __future__ import annotations
 
+import os
 import sys
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
@@ -13,15 +15,24 @@ from fastapi.middleware.gzip import GZipMiddleware  # noqa: E402
 from fastapi.responses import FileResponse, JSONResponse  # noqa: E402
 from pydantic import BaseModel, Field  # noqa: E402
 
-from ancestral.config import load_config  # noqa: E402
 from ancestral.service import Service, Unavailable  # noqa: E402
 from backend.jobs import Jobs  # noqa: E402
 
-app = FastAPI(title="Ancestral Voice", version="0.1.0")
+@asynccontextmanager
+async def life(_: FastAPI):
+    """The generator loads while the visitor reads, and closes with the server."""
+    if service.v3 and service.generation_status()["available"] and not os.environ.get("AV_NO_WORKER"):
+        service.v3.worker  # noqa: B018
+    yield
+    if service.v3 and "worker" in service.v3.__dict__:
+        service.v3.worker.close()
+
+
+app = FastAPI(title="Ancestral Voice", version="0.3.0", lifespan=life)
 app.add_middleware(GZipMiddleware, minimum_size=2000)
 service, jobs = Service(), Jobs()
 
-Method = Literal["brownian", "pagel", "ou", "weighted", "nearest", "global"]
+Method = Literal["auto", "brownian", "pagel", "ou", "weighted", "nearest", "global", "old", "b", "b_trees", "b_trees_size", "average", "full", "mean"]
 Call = Literal["all", "whistle", "pulsed", "baleen_call"]
 
 
@@ -37,14 +48,14 @@ def _missing(_: Request, e: KeyError):
 
 class ReconstructRequest(BaseModel):
     node: str
-    method: Method = load_config()["reconstruction"]["default_method"]
+    method: Method = "auto"
     model: str = "clap"
     call: Call = "all"
 
 
 class GenerateRequest(BaseModel):
     node: str
-    method: Method = load_config()["reconstruction"]["default_method"]
+    method: Method = "auto"
     call: Call = "all"
     seed: int = Field(0, ge=0, le=10**6)
 
@@ -119,6 +130,14 @@ def job(jid: str):
     if jid not in jobs.items:
         raise HTTPException(404, "This job has expired. Run it again.")
     return jobs.items[jid]
+
+
+@app.post("/api/jobs/{jid}/cancel", status_code=202)
+def cancel(jid: str):
+    if jid not in jobs.items:
+        raise HTTPException(404, "This job has expired.")
+    jobs.cancel(jid)
+    return {"ok": True}
 
 
 DIST = ROOT / "frontend/dist"

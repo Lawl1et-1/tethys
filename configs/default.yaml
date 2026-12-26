@@ -24,6 +24,8 @@ features:
 reconstruction:
   default_method: pagel     # lets the data decide how much the tree matters
   tree: data/phylogeny/cetacea.json
+  version: 3                # 3: toothed whales on contour traits. 1: go back to the first version, baleen whales included
+  toothed_model: auto       # auto: whatever the final test allows. Or name one: old, b, b_trees, b_trees_size, average, full
 validation:
   permutations: 500
   bootstrap: 1000

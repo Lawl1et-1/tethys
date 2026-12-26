@@ -18,6 +18,7 @@ from ancestral.generation import mel
 from ancestral.phylogeny.tree import Phylogeny
 from ancestral.preprocessing.audio import load, resample, segment, spectrogram
 from ancestral.reconstruction.methods import METHODS, STATISTICAL, interval, reconstruct
+from ancestral.v3 import serve as v3
 from ancestral.validation.holdout import ALL_METHODS, _mean, predict_hidden, score
 
 MODEL_LABELS = {"clap": "CLAP", "ast": "AST", "beats_bio": "BEATs-bio (heard these recordings in training)", "beats": "BEATs"}
@@ -75,6 +76,8 @@ class Service:
         self.tree = Phylogeny.from_json(ROOT / self.cfg["reconstruction"]["tree"])
         self.tree_meta = json.loads((ROOT / self.cfg["reconstruction"]["tree"]).read_text("utf8"))["meta"]
         self._voice_lock = threading.Lock()
+        r = self.cfg["reconstruction"]
+        self.v3 = v3.Ancestors(r.get("toothed_model", "auto")) if r.get("version", 1) == 3 and v3.available() else None
 
     @cached_property
     def ev(self) -> Evidence:
@@ -112,6 +115,7 @@ class Service:
             "methods": METHODS, "features": {k: {"label": v[0], "unit": v[1]} for k, v in SCALARS.items()},
             "bands": band_centres(self.cfg["features"]),
             "generation": self.generation_status(),
+            "ancestor_version": 3 if self.v3 else 1, "ancestor_models": self.v3.models() if self.v3 else [], "traits": v3.TRAITS,
             "per_species": [{"species": s, "common_name": self.common[s], "recordings": len(x), "tapes": x.session.nunique(),
                              "whistle": int(x.whistle.sum()), "pulsed": int(x.pulsed.sum()), "baleen_call": int(x.baleen_call.sum()),
                              "median_rate": float(x.q_sample_rate.median()),
@@ -212,10 +216,14 @@ class Service:
             raise KeyError(f"no node {node!r}")
         if self.tree.nodes[node].is_tip:
             return "This is a living species. Its real recordings are in the Acoustic Lab."
+        if self.v3 and any((self.tree.nodes[i].name or "").startswith("Mysticeti") for i in self.tree.path_to_root(node)):
+            return v3.BALEEN
         if not self.calls_for(node):
             if self.tree.nodes[node].parent is None:
                 return "Baleen whales call with the larynx and toothed whales with nasal lips. A single voice for their common ancestor would average two different instruments, so none is given."
             return "Whistles and pulsed calls are reconstructed for oceanic dolphin ancestors only, and baleen calls for baleen whale ancestors only. Outside those groups too few living species make the same kind of sound."
+        if self.v3:
+            return None  # evidence on both sides of the split was required when the estimates were made
         have = set(self.ev.rec.species)
         sides = [sum(s in have for s in self.tree.descendants(c)) for c in self.tree.nodes[node].children]
         if sum(x > 0 for x in sides) < 2:
@@ -224,6 +232,8 @@ class Service:
 
     def calls_for(self, node: str) -> tuple[str, ...]:
         """Call types that can be reconstructed here. The first is the default."""
+        if self.v3:
+            return self.v3.calls_for(node)
         for i in self.tree.path_to_root(node):
             name = self.tree.nodes[i].name or ""
             if name.startswith("Delphinidae"):
@@ -254,6 +264,9 @@ class Service:
 
     def reconstruct(self, node: str, method: str, model: str, call: str = "all", progress=lambda *_: None) -> dict:
         call = self.pick_call(node, call)
+        if self.v3:
+            return self.estimate(node, method, call, progress)
+        method = self.first_version(method)
         progress("Averaging living species, one vote per tape")
         t = self.traits(model, call)
         if len(t.species) < 5:
@@ -292,6 +305,25 @@ class Service:
                                     "nearest": [{"species": t.species[i], "similarity": near[i]} for i in order[:6]] if method != "global" else []},
                       "clicks": self.clicks(node), "warnings": self.warnings(node, method)})  # fmt: skip
 
+    def first_version(self, method: str) -> str:
+        return self.cfg["reconstruction"]["default_method"] if method == "auto" else method
+
+    def estimate(self, node: str, method: str, call: str, progress=lambda *_: None) -> dict:
+        """Version 3: contour traits of one call type, estimated in advance."""
+        known = {m["key"]: m for m in self.v3.models()}
+        method = self.v3.live if method in METHODS or method == "auto" else method
+        if method not in known:
+            raise ValueError(f"unknown model {method!r}")
+        progress("Reading the estimate made from all recordings")
+        n, desc = self.tree.nodes[node], self.tree.descendants(node)
+        ev = self.v3.evidence(call, desc)
+        have = [e["species"] for e in ev if e["descendant"]]
+        warn = [f"{len(have)} of {len(desc)} living descendants have usable values."] if len(have) < len(desc) else []
+        return clean({"version": 3, "node": node, "name": n.name, "age": n.age, "method": method, "method_label": known[method]["label"], "live": known[method]["live"],
+                      "call": call, "descendants": desc, "peer_group": "toothed whale", "evidence_species": have, "evidence": ev,
+                      "features": self.v3.features(node, call, method, desc), "not_estimated": self.v3.not_estimated(call),
+                      "clicks": self.clicks(node), "warnings": warn})  # fmt: skip
+
     def peers(self, node: str, species: list[str]) -> tuple[str, list[int]]:
         for i in self.tree.path_to_root(node):
             name = self.tree.nodes[i].name or ""
@@ -320,12 +352,17 @@ class Service:
         return VoiceModel()
 
     def generation_status(self) -> dict:
+        if self.v3:
+            ok = (ROOT / "models/tracks.pt").exists()
+            return {"available": ok, "reason": None if ok else "The sound generator has not been trained. Run scripts/v3_train_tracks.py."}
         ok = VOICE_MODEL.exists() and "clap" in self.ev.models
         return {"available": ok, "reason": None if ok else "The sound generator has not been trained on this machine."}
 
     def generation_block(self, node: str) -> str | None:
         if why := self.node_block(node):
             return why
+        if self.v3:
+            return None
         if "whistle" not in self.calls_for(node):
             return "Sound is generated for oceanic dolphin ancestors only. Most baleen recordings here were digitised at rates too low to teach a generator what the voice sounds like."
         return None
@@ -333,6 +370,13 @@ class Service:
     def generate(self, node: str, method: str, call: str = "all", seed: int = 0, progress=lambda *_: None) -> dict:
         if why := self.generation_block(node):
             raise Unavailable(why)
+        if self.v3:
+            call = self.pick_call(node, call)
+            rec = self.estimate(node, method, call, progress)
+            takes = self.v3.takes(node, call, rec["method"], seed, progress)
+            return {"reconstruction": rec, "takes": takes, "mel_centres": clean(mel.mel_centres()), "label": "Hypothetical, generated by a model. Not a recording.",
+                    "generator": {"draws": 32, "version": 3}}  # fmt: skip
+        method = self.first_version(method)
         if method not in STATISTICAL:
             raise Unavailable("Generation needs an uncertainty estimate. Choose a statistical method.")
         call = self.pick_call(node, call)
@@ -381,6 +425,7 @@ class Service:
     def experiments(self) -> dict:
         """Stored outputs of scripts/run_validation.py, aggregated."""
         out: dict = {"loo": {}, "clade": {}, "ceiling": {}, "permutation": {}}
+        out["v3"] = {k: json.loads(f.read_text("utf8")) for k, f in v3.FILES.items() if k != "ancestors" and f.exists()}
         cols = ["mae", "profile_rmse_db", "cosine", "rank", "cover_50", "cover_80", "cover_95"]
         for f in sorted(EXPERIMENTS.glob("*_*.*")):
             kind, _, model = f.stem.partition("_")

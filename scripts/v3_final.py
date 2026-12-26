@@ -94,7 +94,7 @@ if __name__ == "__main__":
         sys.exit("The final test has already been run.")
     want = (R / "results/v3/locked_features.sha256").read_text().strip()
     assert hashlib.sha256((R / "data/locked/calls.parquet").read_bytes()).hexdigest() == want, "locked features changed"
-    win = "full" if REHEARSE else json.loads(D.WINNER.read_text())["winner"]
+    win = ([*sys.argv, "full"][2]) if REHEARSE else json.loads(D.WINNER.read_text())["winner"]
     jobs = locked_jobs()
     STARTED.write_text(time.strftime("%Y-%m-%d %H:%M"))
     with ProcessPoolExecutor(6) as ex:
@@ -102,7 +102,7 @@ if __name__ == "__main__":
         E.to_csv(OUT.with_name("final_errors.csv"), index=False, lineterminator="\n")
         N = pd.DataFrame([r for q in ex.map(job, locked_jobs(noise=True)) for r in q])
         stand = win if win not in ("full", "average") else "b_trees"
-        perm = dict(r for q in ex.map(permuted, [(range(a, min(a + 50, PERM + 1)), jobs, stand) for a in range(0, PERM + 1, 50)]) for r in q)
+        perm = dict(r for q in ex.map(permuted, [(range(a, min(a + 420, PERM + 1)), jobs, stand) for a in range(0, PERM + 1, 420)]) for r in q)
     M = per_species(E)
     setup = json.loads(SETUP.read_text())
     e = E[(E.model == "old") & E.err.notna()]
@@ -119,7 +119,7 @@ if __name__ == "__main__":
         "by_kind": {k: per_species(g).mean().to_dict() | {"species": int(g.species.nunique())} for k, g in E.groupby("kind")},
         "permutation": {"model": stand, "real": perm[0], "shuffled_mean": float(null.mean()), "p": float((1 + (null <= perm[0]).sum()) / (1 + len(null))), "n": len(null)},
         "noise_only": {m: float(NM[m].mean()) for m in ("mean", "old", win)} | {"winner_minus_mean": paired(NM[win], NM["mean"]), "species": len(NM)},
-        "coverage": {m: coverage(E, m, setup) for m in {"old", win}}, "by_species": M.round(3).to_dict(orient="index"),
+        "coverage": {m: coverage(E, m, setup) for m in sorted({"old", win})}, "by_species": M.round(3).to_dict(orient="index"),
     }  # fmt: skip
     OUT.write_text(json.dumps(out, indent=1))
     print(json.dumps({k: v for k, v in out.items() if k not in ("by_species", "coverage")}, indent=1)[:3500])
