@@ -138,4 +138,6 @@ html { scroll-padding-top: 5rem; }
 .links { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .55rem; overflow-wrap: anywhere; } .page > * { min-width: 0; } .archive-note { min-width: 16rem; max-width: 34rem; font-size: .88rem; overflow-wrap: anywhere; }
 input[type="search"] { font: inherit; font-size: .95rem; color: var(--text); background: var(--abyss); border: 1px solid var(--line); border-radius: 3px; padding: .5rem .7rem; min-width: 0; }
 .links .muted { white-space: normal; }
-@media (max-width: 840px) { nav { flex-direction: column; align-items: stretch; gap: .2rem; position: static; } nav .pages { flex-wrap: wrap; gap: 0 1.2rem; } nav .switches { position: absolute; top: .8rem; right: clamp(1rem, 4vw, 3.5rem); } nav { position: relative; } .hero { min-height: calc(100dvh - 9rem); } }
+@media (max-width: 1180px) { nav { gap: 1rem; } nav .pages { gap: .85rem; } nav .pages a { font-size: .88rem; } nav .switches { gap: .8rem; } }
+@media (max-width: 1040px) { nav { flex-direction: column; align-items: stretch; gap: .2rem; position: static; } nav .pages { flex-wrap: wrap; gap: 0 1.2rem; } nav .switches { position: absolute; top: .8rem; right: clamp(1rem, 4vw, 3.5rem); } nav { position: relative; } .hero { min-height: calc(100dvh - 9rem); } }
+@media (max-width: 350px) { nav .brand { font-size: 1rem; } nav .switches { gap: .5rem; } .ocean-switch { gap: .3rem; padding-inline: 2px; font-size: .8rem; } .lang button { padding: .22rem .38rem; } }
