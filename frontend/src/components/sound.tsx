@@ -113,7 +113,8 @@ export function Player({ src, speeds, duration, img, waveform, ticks, kind, note
           <svg viewBox="0 0 24 24" aria-hidden="true">{playing ? <path d="M8 5v14M16 5v14" /> : <path d="M8 5l11 7-11 7z" className="solid" />}</svg>
         </button>
         <input type="range" min={0} max={1} step={0.001} value={progress} onChange={(e) => seek(+e.target.value)} aria-label="Position" />
-        <span className="time">{((progress * duration) / speed).toFixed(1)} / {(duration / speed).toFixed(1)} s</span>
+        {/* The digits of this font differ in width: a fixed width keeps the row still while the time runs. */}
+        <span className="time" style={{ width: `${(2 * (duration / speed).toFixed(1).length + 4) * 0.61}em` }}>{((progress * duration) / speed).toFixed(1)} / {(duration / speed).toFixed(1)} s</span>
         <label className="inline">Speed
           <select value={speed} onChange={(e) => setSpeed(+e.target.value)}>{speeds.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select>
         </label>

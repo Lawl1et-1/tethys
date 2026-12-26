@@ -91,7 +91,7 @@ body:has(.ocean.at-home) nav { background: linear-gradient(rgb(2 12 44 / .74), r
 .spectro canvas { width: 100%; height: 100%; display: block; } .spectro-plot i { position: absolute; top: 0; bottom: 0; width: 1px; background: #fff; }
 .spectro-axis span { position: absolute; left: 0; width: 50px; text-align: right; transform: translateY(50%); font-size: .78rem; color: var(--muted); }
 .wave { height: 44px; width: calc(100% - 58px); margin-left: 58px; } .wave.recorded { fill: var(--live); } .wave.hypothetical { fill: var(--ghost); }
-.transport { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1.1rem; } .transport > input { flex: 1 1 8rem; } .hypothetical input { accent-color: var(--ghost); }
+.transport { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1.1rem; } .transport > input { flex: 1 1 8rem; } .transport > .time { flex: none; white-space: nowrap; } .hypothetical input { accent-color: var(--ghost); }
 .play { width: 46px; height: 46px; border-radius: 50%; background: var(--live); flex: none; } .hypothetical .play { background: var(--ghost); }
 .play svg { width: 22px; stroke: #03161a; stroke-width: 3; fill: none; display: block; margin: auto; } .play .solid { fill: #03161a; stroke-width: 1; stroke-linejoin: round; }
 .inline { display: flex; align-items: center; gap: .5rem; font-size: .875rem; color: var(--muted); } .inline select { padding: .3rem .5rem; } .volume input { width: 5rem; } .note { font-size: .92rem; color: var(--muted); }
