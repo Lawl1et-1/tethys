@@ -11,8 +11,9 @@ export default function Home() {
   return (
     <div className="home">
       <section className="hero" data-clear>
-        <h1>Ancestral Voice</h1>
+        <h1>Tethys</h1>
         <p className="lead">Exploring the lost acoustic history of cetacean evolution.</p>
+        <p className="home-name">Named after the Tethys, the ancient sea where the first whales left the land about 50 million years ago. In Greek myth, Tethys is a goddess of the sea.</p>
         <div className="actions"><Link className="button" to="/explorer">Explore the tree</Link><Link className="button quiet" to="/validation">See how well it works</Link></div>
         <p className="home-foot">{status && <>{status.recordings.toLocaleString("en-GB")} real recordings of {status.species} living species, from the {status.source.name}.</>}</p>
       </section>

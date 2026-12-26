@@ -29,7 +29,7 @@ export default function App() {
     <>
       <Ocean />
       <a className="skip" href="#main">Skip to content</a>
-      <nav aria-label="Main"><Link to="/" className="brand">Ancestral Voice</Link><div className="pages">{PAGES.map(([to, l]) => <NavLink key={to} to={to}>{l}</NavLink>)}</div><div className="switches"><OceanSwitch /><LangSwitch now={now} /></div></nav>
+      <nav aria-label="Main"><Link to="/" className="brand">Tethys</Link><div className="pages">{PAGES.map(([to, l]) => <NavLink key={to} to={to}>{l}</NavLink>)}</div><div className="switches"><OceanSwitch /><LangSwitch now={now} /></div></nav>
       <main id="main">
         <Routes>
           <Route path="/" element={<Home />} /><Route path="/explorer" element={<Explorer />} /><Route path="/lab" element={<Lab />} />

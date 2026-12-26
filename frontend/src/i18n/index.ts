@@ -6,7 +6,7 @@ import raw from "./fr.txt?raw";
  * line stays in English, and is listed in window.__untranslated so tests can find it.
  */
 export type Lang = "en" | "fr";
-const KEY = "ancestral-voice-language", TITLE = "Ancestral Voice";
+const KEY = "ancestral-voice-language", TITLE = "Tethys";
 const saved = (): Lang => { try { return localStorage.getItem(KEY) === "fr" ? "fr" : "en"; } catch { return "en"; } };
 let now: Lang = saved();
 const listeners = new Set<() => void>();

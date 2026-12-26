@@ -68,7 +68,7 @@ body:has(.ocean.at-home) nav { background: linear-gradient(rgb(2 12 44 / .74), r
 /* Home: the scene first, then the tree one scroll down. */
 .hero { min-height: calc(100dvh - 54px); display: grid; gap: 1.1rem; align-content: center; justify-items: start; padding: 1.5rem clamp(1.2rem, 5vw, 4.5rem) clamp(1.5rem, 5vh, 3.5rem); }
 .hero h1 { font-size: clamp(3rem, 7vw, 6rem); line-height: .95; } .lead { font: 300 1.4rem/1.4 var(--serif); color: #cfe0e4; }
-.actions { display: flex; gap: 1.1rem; align-items: center; flex-wrap: wrap; margin: .6rem 0 1rem; } .home-foot { min-height: 3.2em; font-size: .875rem; color: #c3d5de; } .hero h1, .hero .lead, .home-foot { text-shadow: 0 1px 14px rgb(1 7 28 / .6); }
+.actions { display: flex; gap: 1.1rem; align-items: center; flex-wrap: wrap; margin: .6rem 0 1rem; } .home-name { max-width: 34rem; font-size: 1rem; line-height: 1.55; color: #c3d5de; } .home-foot { min-height: 3.2em; font-size: .875rem; color: #c3d5de; } .hero h1, .hero .lead, .home-name, .home-foot { text-shadow: 0 1px 14px rgb(1 7 28 / .6); }
 .home-tree { padding: 4rem clamp(1.2rem, 5vw, 4.5rem) 5rem; display: grid; gap: 1.4rem; background: linear-gradient(transparent, rgb(3 9 16 / .72) 7rem); } .home-tree > p { font: 300 1.3rem/1.45 var(--serif); max-width: 52ch; }
 
 .column { background: linear-gradient(#0f3344 0, #0a2433 24%, #07141f 62%, #040a12); border-radius: 6px; }

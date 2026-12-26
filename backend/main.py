@@ -28,7 +28,7 @@ async def life(_: FastAPI):
         service.v3.close()
 
 
-app = FastAPI(title="Ancestral Voice", version="0.3.0", lifespan=life)
+app = FastAPI(title="Tethys", version="0.3.0", lifespan=life)
 app.add_middleware(GZipMiddleware, minimum_size=2000)
 service, jobs = Service(), Jobs()
 
