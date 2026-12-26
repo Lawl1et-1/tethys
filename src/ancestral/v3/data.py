@@ -134,9 +134,12 @@ def calls(part: str) -> pd.DataFrame:
     return pd.read_parquet(ROOT / f"data/v3/calls_{part}.parquet")
 
 
+def tapes(kind: str, noise: bool = False) -> pd.DataFrame:
+    return units(pd.concat([calls("unlocked"), calls("extra")], ignore_index=True), kind, noise)
+
+
 def unlocked(kind: str, noise: bool = False) -> dict[str, pd.DataFrame]:
-    w = pd.concat([calls("unlocked"), calls("extra")], ignore_index=True)
-    out = {"watkins": units(w, kind, noise), "modern": units(calls("modern"), kind, noise)}
+    out = {"watkins": tapes(kind, noise), "modern": units(calls("modern"), kind, noise)}
     if not noise:
         out["published"] = published(kind)
     return out

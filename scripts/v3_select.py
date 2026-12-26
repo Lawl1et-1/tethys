@@ -46,7 +46,7 @@ def truth(w: pd.DataFrame, traits):
 def setup():
     out = {}
     for kind in D.TRAITS:
-        w = D.unlocked(kind)["watkins"]
+        w = D.tapes(kind)
         icc = {t: round(D.repeatability(w[t].to_numpy(float), w.species.to_numpy()), 2) for t in D.TRAITS[kind]}
         keep = [t for t in icc if icc[t] >= THRESHOLD]
         T = truth(w, keep)

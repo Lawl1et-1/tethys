@@ -1,0 +1,91 @@
+{
+ "whistle": {
+  "repeatability": {
+   "min_hz": 0.54,
+   "max_hz": 0.6,
+   "start_hz": 0.55,
+   "end_hz": 0.6,
+   "range_hz": 0.56,
+   "duration_s": 0.01,
+   "inflections": 0.17
+  },
+  "traits": [
+   "min_hz",
+   "max_hz",
+   "start_hz",
+   "end_hz",
+   "range_hz"
+  ],
+  "species": [
+   "Delphinapterus leucas",
+   "Delphinus capensis",
+   "Delphinus delphis",
+   "Globicephala macrorhynchus",
+   "Globicephala melas",
+   "Grampus griseus",
+   "Inia geoffrensis",
+   "Lagenodelphis hosei",
+   "Lagenorhynchus acutus",
+   "Lagenorhynchus albirostris",
+   "Monodon monoceros",
+   "Orcinus orca",
+   "Pseudorca crassidens",
+   "Stenella attenuata",
+   "Stenella coeruleoalba",
+   "Stenella frontalis",
+   "Stenella longirostris",
+   "Steno bredanensis",
+   "Tursiops truncatus"
+  ],
+  "scale": {
+   "min_hz": 1.1731825042728257,
+   "max_hz": 0.6484091065904815,
+   "start_hz": 1.0630399813337847,
+   "end_hz": 1.1207990933872418,
+   "range_hz": 0.7329229629343672
+  },
+  "tape_sd": {
+   "min_hz": 0.6262152051839854,
+   "max_hz": 0.44488226059127645,
+   "start_hz": 0.5797817102916301,
+   "end_hz": 0.4957894923827418,
+   "range_hz": 0.5666111322822551
+  }
+ },
+ "pulsed": {
+  "repeatability": {
+   "pulse_rate_hz": 0.71,
+   "peak_hz": 0.64
+  },
+  "traits": [
+   "pulse_rate_hz",
+   "peak_hz"
+  ],
+  "species": [
+   "Delphinapterus leucas",
+   "Delphinus delphis",
+   "Globicephala macrorhynchus",
+   "Globicephala melas",
+   "Grampus griseus",
+   "Inia geoffrensis",
+   "Lagenodelphis hosei",
+   "Lagenorhynchus acutus",
+   "Lagenorhynchus albirostris",
+   "Orcinus orca",
+   "Pseudorca crassidens",
+   "Stenella attenuata",
+   "Stenella coeruleoalba",
+   "Stenella frontalis",
+   "Stenella longirostris",
+   "Tursiops truncatus"
+  ],
+  "scale": {
+   "pulse_rate_hz": 0.6691638408634665,
+   "peak_hz": 0.6450610696856814
+  },
+  "tape_sd": {
+   "pulse_rate_hz": 0.5413226300404977,
+   "peak_hz": 0.5298750575912252
+  }
+ }
+}
