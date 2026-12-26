@@ -1,289 +1,259 @@
 import {
-  AdditiveBlending, BackSide, BufferAttribute, BufferGeometry, Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardMaterial,
-  PerspectiveCamera, Points, Scene, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type Texture,
+  AdditiveBlending, BufferAttribute, BufferGeometry, Color, DepthTexture, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Mesh, NoBlending, MirroredRepeatWrapping,
+  NoColorSpace, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Points, RedFormat, RepeatWrapping, RGBAFormat, Scene, ShaderMaterial, SRGBColorSpace,
+  Texture, UnsignedIntType, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, type IUniform,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { Director, type Kind, type Pass } from "./passes";
+import { COMMON, TILE, WAVES } from "./shaders";
 import type { OceanState } from "./state";
+import { prepare, SKIN_F, Whale, type Maps } from "./whale";
 
-/** Water colour for a view direction. Used by the background and by the fog, so that a
-    distant whale melts into exactly the water behind it. */
-const WATER = /* glsl */ `
-  uniform float uTime, uDepth, uDim;
-  vec3 water(vec3 d) {
-    float up = d.y * .5 + .5;
-    vec3 c = mix(vec3(.0012, .0045, .010), vec3(.004, .021, .036), smoothstep(.16, .56, up));
-    c = mix(c, vec3(.016, .078, .108), smoothstep(.50, .84, up));
-    c += vec3(.035, .125, .15) * pow(max(0., dot(d, normalize(vec3(-.22, .90, -.40)))), 7.);
-    return c * .86 * mix(1., .13, uDepth) * uDim;
-  }`;
+const DEPTH = 13; // the diver hangs thirteen metres down
+const FULL = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
 
-const NOISE = /* glsl */ `
-  float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-  float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f);
-    return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.), f.x), f.y); }`;
+/** Sunlight bent by the waves: a fine sheet of light is moved to where the rays land. Where the sheet folds, it is bright. */
+const CAUSTIC_V = /* glsl */ `
+  uniform float uTime; varying vec2 vA, vB; ${WAVES}
+  void main() { vec2 p = position.xy * ${(TILE * 1.3).toFixed(2)}; vec3 w = waves(p, uTime); vec2 q = p - w.yz * 5.4; vA = p; vB = q;
+    gl_Position = vec4(q / ${(TILE / 2).toFixed(1)}, 0., 1.); }`;
+const CAUSTIC_F = /* glsl */ `
+  varying vec2 vA, vB;
+  void main() { float a = length(dFdx(vA)) * length(dFdy(vA)), b = length(dFdx(vB)) * length(dFdy(vB)); gl_FragColor = vec4(min(a / max(b, 1e-6), 9.) * .85, 0., 0., 1.); }`;
+const WAVE_F = /* glsl */ `uniform float uTime; varying vec2 vUv; ${WAVES} void main() { gl_FragColor = vec4(waves(vUv * ${TILE.toFixed(1)}, uTime), 1.); }`;
 
-const CAUSTICS = /* glsl */ `
-  float caustic(vec2 p, float t) {
-    float v = 1.;
-    for (int i = 0; i < 3; i++) {
-      float n = float(i);
-      p += vec2(sin(p.y * 1.3 + t * (.55 + n * .13) + n * 2.), cos(p.x * 1.2 - t * (.48 + n * .11) + n)) * .62;
-      v = min(v, abs(sin(p.x + n) * .5 + sin(p.y - n * 1.7) * .5));
+/** Water in every direction and, above, the moving surface seen from below. */
+const BACK_F = /* glsl */ `
+  ${COMMON}
+  uniform sampler2D uWaves; uniform mat4 uRay; varying vec2 vUv;
+  vec3 slope(vec2 p, float l) { vec3 a = textureLod(uWaves, p / ${TILE.toFixed(1)}, l).xyz, b = textureLod(uWaves, p.yx / ${(TILE * 2.7).toFixed(1)} + .21, l * .7).xyz; return a * .8 + vec3(b.x, b.z, b.y) * .75; }
+  void main() {
+    vec4 h = uRay * vec4(vUv * 2. - 1., 1., 1.); vec3 d = normalize(h.xyz / h.w - cameraPosition), col = water(d);
+    if (d.y > .015) {
+      float t = -cameraPosition.y / d.y; vec3 p = cameraPosition + d * t;
+      float l = clamp(log2(t * .045 / max(d.y, .06)) - 1.1, 0., 6.);
+      vec3 w = slope(p.xz, l); vec3 n = normalize(vec3(-w.y, -1., -w.z) * vec3(1.25, 1., 1.25) * vec3(-1., 1., -1.));
+      // Inside Snell's window the sky shows; outside it the surface mirrors the deep.
+      float c = -dot(d, n), eta = 1.215, k = 1. - eta * eta * (1. - c * c), open = smoothstep(.0, .34, k);
+      vec3 r = eta * d + (eta * c - sqrt(max(k, 0.))) * n; r = normalize(r);
+      vec3 airSun = normalize(vec3(uSun.x * 1.30, uSun.y * .80, uSun.z * 1.30)); float s = max(dot(r, airSun), 0.);
+      vec3 sky = vec3(.34, .68, .95) * (.55 + .5 * smoothstep(.0, .9, r.y)) + vec3(1., .97, .86) * (pow(s, 9.) * .9 + pow(s, 90.) * 6. + pow(s, 700.) * 26.);
+      vec3 m = water(reflect(d, n)) * 1.15 + vec3(.003, .024, .070) * smoothstep(.02, .30, length(w.yz));
+      float fres = pow(1. - clamp(c, 0., 1.), 5.);
+      vec3 surf = mix(m, sky, open * (1. - fres * .85)); vec3 T = exp(-BETA * t * vec3(.62, .80, .85)); surf *= mix(vec3(1.), vec3(.05, .12, .2), uDepth);
+      col = mix(col, surf + col * .35, T * smoothstep(.015, .16, d.y));
     }
-    return pow(1. - v, 9.);
+    gl_FragColor = vec4(col, 1.);
   }`;
 
-interface Whale {
-  url: string; length: number; head: 1 | -1; // which end of the long axis the head is on
-  path: (t: number) => Vector3; period: number; phase: number; beat: number;
-}
-interface Swimmer extends Whale { group: Group; phaseU: { value: number }; bendU: { value: number }; bank: number; yaw: number }
+/** Light shafts: walk along each line of sight and add the sunlight that the waves let through. */
+const SHAFT_F = /* glsl */ `
+  ${COMMON}
+  uniform sampler2D uZ; uniform mat4 uRay; uniform vec3 uEye; uniform float uSteps, uFrame; varying vec2 vUv;
+  void main() {
+    float z = texture2D(uZ, vUv).r; vec4 a = uRay * vec4(vUv * 2. - 1., z * 2. - 1., 1.); vec3 ray = a.xyz / a.w - uEye; float far = min(length(ray), 46.); vec3 d = normalize(ray);
+    if (d.y > .001) far = min(far, -uEye.y / d.y);
+    float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uFrame * 5.588238, vec2(.06711056, .00583715))));
+    float sum = 0., total = 0.; const float N = 36.;
+    for (float i = 0.; i < N; i++) {
+      if (i >= uSteps) break;
+      float u = (i + j) / uSteps, t = far * u * (.35 + .65 * u), dt = far / uSteps * (.35 + 1.3 * u); vec3 p = uEye + d * t;
+      float down = max(-p.y, 0.), w = exp(-.052 * t - .066 * down) * dt; sum += pow(max(beam(p, .15 + t * .03), 0.), 1.45) * w; total += w;
+    }
+    float g = max(dot(d, uSun), 0.), phase = .10 + .50 * pow(g, 4.) + 1.0 * pow(g, 14.);
+    gl_FragColor = vec4(max(sum - total * .55, 0.) * phase, total, 0., 1.);
+  }`;
 
-const wide = (t: number, rx: number, rz: number, cz: number, y: number) =>
-  new Vector3(Math.sin(t) * rx, y + Math.sin(t * 2 + 0.6) * 1.5, cz + Math.cos(t) * rz);
+const FINAL_F = /* glsl */ `
+  uniform sampler2D uImage, uShaft; uniform vec2 uTexel; uniform float uDim, uDepth, uFrame; varying vec2 vUv;
+  float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
+  void main() {
+    vec3 c = texture2D(uImage, vUv).rgb; float s = 0., w = 0.;
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { float k = exp(-float(x * x + y * y) * .62); s += texture2D(uShaft, vUv + vec2(x, y) * 1.5 * uTexel).r * k; w += k; }
+    c += vec3(.075, .240, .380) * (s / w) * .150 * mix(1., .12, uDepth);
+    c *= 1.22; c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14);                       // film curve
+    vec2 q = vUv - .5; c *= 1. - dot(q, q) * .42; c *= uDim;
+    c = mix(c * 12.92, 1.055 * pow(max(c, vec3(0.)), vec3(1. / 2.4)) - .055, step(.0031308, c));
+    vec2 f = gl_FragCoord.xy + 17. * mod(uFrame, 61.); vec3 r = vec3(ign(f), ign(f + 47.3), ign(f + 91.7)) + vec3(ign(f + 13.1), ign(f + 71.9), ign(f + 29.5)) - 1.;
+    gl_FragColor = vec4(c + r * 1.35 / 255., 1.);                                             // dither: no colour steps
+  }`;
 
-const WHALES: Whale[] = [
-  { url: "/ocean/humpback.glb", length: 13.5, head: 1, period: 150, phase: 0.915, beat: 5.6, path: (t) => wide(t, 30, 16, -34, 0.4) },
-  { url: "/ocean/humpback.glb", length: 12, head: 1, period: 235, phase: 0.30, beat: 6.4, path: (t) => wide(-t, 44, 13, -62, 5.5) },
-];
+const SNOW_V = /* glsl */ `
+  ${COMMON}
+  attribute vec4 seed; uniform vec3 uBox; uniform float uPx, uFocus, uSize, uGain; varying float vA, vSoft, vS; varying vec3 vC;
+  void main() {
+    vec3 p = position * uBox; float t = uTime;
+    p += vec3(.10, -.018 - .03 * seed.x, .05) * t + .22 * vec3(sin(t * .31 * (.6 + seed.y) + seed.z * 40.), sin(t * .23 + seed.w * 50.), cos(t * .27 * (.6 + seed.x) + seed.y * 40.));
+    vec3 o = cameraPosition + vec3(0., 0., -uBox.z * .5); p = mod(p - o + uBox * .5, uBox) - uBox * .5 + o;
+    vec4 v = viewMatrix * vec4(p, 1.); float z = -v.z; gl_Position = projectionMatrix * v;
+    float r = uSize * (.45 + 1.5 * seed.x * seed.x * seed.x), sharp = r / max(z, .1), blur = .0024 * abs(z - uFocus) / max(z, .15);
+    float px = (sharp + blur) * uPx; gl_PointSize = clamp(px, 1.6, 90.); vSoft = clamp(blur / (sharp + blur), 0., 1.); vS = seed.w;
+    float area = sharp / (sharp + blur); float L = beam(p, .6);
+    vA = uGain * area * area * exp(-.06 * z) * smoothstep(.25, .9, z) * smoothstep(uBox.z, uBox.z * .8, z) * min(1., px / 1.6) * (.35 + .8 * L) * exp(-.03 * max(-p.y, 0.)) * mix(1., .22, uDepth);
+    if (p.y > -.2 || z < .2) vA = 0.; vC = mix(vec3(.45, .85, 1.), vec3(.85, 1., .98), seed.y);
+  }`;
+const SNOW_F = /* glsl */ `
+  varying float vA, vSoft, vS; varying vec3 vC;
+  void main() {
+    vec2 q = gl_PointCoord * 2. - 1.; float a = atan(q.y, q.x), r = length(q) * (1. + (1. - vSoft) * .28 * sin(a * 2. + vS * 40.) + (1. - vSoft) * .18 * sin(a * 5. + vS * 90.));
+    float m = mix(exp(-r * r * 4.), smoothstep(1., .62, r) * (.75 + .35 * smoothstep(.3, .95, r)), vSoft * .85); if (r > 1. || vA < .0015) discard;
+    gl_FragColor = vec4(vC * m * vA, 1.);
+  }`;
 
-export interface Stats { fps: number; ms: number[]; ratio: number; frames: number }
+export interface Stats { fps: number; ms: number[]; ratio: number; frames: number; level: number; kind: string; passes: { at: number; kind: string; gap: number }[] }
+/** What gives way first when frames run late: particles and shaft samples. The canvas never goes below the page size. */
+const LEVELS = [{ steps: 30, snow: 1, scale: 0.5 }, { steps: 22, snow: 0.7, scale: 0.5 }, { steps: 16, snow: 0.45, scale: 0.4 }, { steps: 11, snow: 0.3, scale: 0.33 }];
 
 export class OceanScene {
-  readonly stats: Stats = { fps: 0, ms: [], ratio: 1, frames: 0 };
-  private r: WebGLRenderer; private scene = new Scene(); private cam = new PerspectiveCamera(42, 1, 0.1, 220);
-  private u = { uTime: { value: 0 }, uDepth: { value: 0 }, uDim: { value: 1 }, uCaustic: { value: 1 } };
-  private sun = new DirectionalLight(0xbfeaf2, 3.2); private sky = new HemisphereLight(0x5fb3c4, 0x03101a, 0.85);
-  private whales: Swimmer[] = []; private snow: Points;
-  private raf = 0; private last = 0; private clock = 0; private speed = 1; private drawn = 0; private slow = 0; private seen = 0;
-  private mouse = new Vector2(); private eye = new Vector2(); private want: OceanState; private maxRatio: number;
-  private still: boolean; private stopped = false; private onSettle?: () => void;
+  readonly stats: Stats = { fps: 0, ms: [], ratio: 1, frames: 0, level: 0, kind: "", passes: [] };
+  private r: WebGLRenderer; private scene = new Scene(); private cam = new PerspectiveCamera(52, 1, 0.15, 160); private flat = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  private sun = new Vector3(0.33, 0.70, -0.68).normalize();
+  private u: Record<string, IUniform> = { uTime: { value: 0 }, uDepth: { value: 0 }, uDim: { value: 1 }, uSun: { value: this.sun }, uCaustic: { value: null }, uFrame: { value: 0 } };
+  private caustic: WebGLRenderTarget; private skin: WebGLRenderTarget; private waves: WebGLRenderTarget; private image: WebGLRenderTarget; private shaft: WebGLRenderTarget;
+  private quads: Record<"waves" | "back" | "shaft" | "final", Mesh<PlaneGeometry, ShaderMaterial>>; private sheet: Mesh<PlaneGeometry, ShaderMaterial>; private stage = new Scene();
+  private snow: Points<BufferGeometry, ShaderMaterial>[] = []; private count: number[] = [];
+  private mother?: Whale; private calf?: Whale; private director: Director; private pass?: Pass; private base = new Vector3(0, -DEPTH, 0);
+  private raf = 0; private last = 0; private clock = 0; private speed = 1; private drawn = 0; private slow = 0; private seen = 0; private warm = 0;
+  private mouse = new Vector2(); private eye = new Vector2(); private want: OceanState; private maxRatio: number; private stopped = false; private onSettle?: () => void;
 
-  constructor(private canvas: HTMLCanvasElement, initial: OceanState, still: boolean) {
-    this.want = initial; this.still = still;
-    this.r = new WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
-    this.r.outputColorSpace = SRGBColorSpace;
-    this.maxRatio = this.stats.ratio = Math.min(devicePixelRatio || 1, 1.5);
+  constructor(private canvas: HTMLCanvasElement, initial: OceanState, private still: boolean, private files = "/ocean/") {
+    this.want = initial;
+    this.r = new WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance" });
+    this.r.outputColorSpace = SRGBColorSpace; this.r.autoClear = false;
+    this.maxRatio = this.stats.ratio = Math.max(1, Math.min(devicePixelRatio || 1, 1.5));
     this.u.uDepth.value = initial.depth; this.u.uDim.value = initial.scene === "home" ? 1 : 0.5;
-    this.sun.position.set(-6, 26, -8);
-    this.scene.add(this.sun, this.sky, this.water());
-    this.snow = this.particles(); this.scene.add(this.snow);
-    this.resize();
-    addEventListener("resize", this.resize); addEventListener("pointermove", this.move, { passive: true });
-    document.addEventListener("visibilitychange", this.wake);
+    const tile = (n: number, one: boolean) => { const t = new WebGLRenderTarget(n, n, { type: HalfFloatType, format: one ? RedFormat : RGBAFormat, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, generateMipmaps: true, depthBuffer: false }); t.texture.wrapS = t.texture.wrapT = RepeatWrapping; return t; };
+    this.caustic = tile(512, true); this.waves = tile(256, false); this.waves.texture.anisotropy = 4; this.u.uCaustic.value = this.caustic.texture;
+    this.image = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4, depthTexture: new DepthTexture(4, 4, UnsignedIntType) });
+    this.shaft = new WebGLRenderTarget(4, 4, { type: HalfFloatType, depthBuffer: false });
+    this.skin = new WebGLRenderTarget(2048, 1024, { minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, generateMipmaps: true, depthBuffer: false }); this.skin.texture.wrapS = this.skin.texture.wrapT = MirroredRepeatWrapping; this.skin.texture.anisotropy = 4;
+    const plane = new PlaneGeometry(2, 2), quad = (f: string, uniforms: Record<string, IUniform>) => { const m = new Mesh(plane, new ShaderMaterial({ vertexShader: FULL, fragmentShader: f, uniforms: { ...this.u, ...uniforms }, depthTest: false, depthWrite: false, blending: NoBlending })); m.frustumCulled = false; return m; };
+    const ray = { value: this.cam.matrixWorld.clone() };
+    this.quads = {
+      waves: quad(WAVE_F, {}), back: quad(BACK_F, { uWaves: { value: this.waves.texture }, uRay: ray }),
+      shaft: quad(SHAFT_F, { uZ: { value: this.image.depthTexture }, uRay: ray, uEye: { value: this.cam.position }, uSteps: { value: LEVELS[0].steps } }),
+      final: quad(FINAL_F, { uImage: { value: this.image.texture }, uShaft: { value: this.shaft.texture }, uTexel: { value: new Vector2() } }),
+    };
+    this.sheet = new Mesh(new PlaneGeometry(1, 1, 210, 210), new ShaderMaterial({ vertexShader: CAUSTIC_V, fragmentShader: CAUSTIC_F, uniforms: this.u, depthTest: false, depthWrite: false, blending: AdditiveBlending, transparent: true })); this.sheet.frustumCulled = false;
+    const once = quad(SKIN_F, {}); this.one(once, this.skin); once.material.dispose();
+    this.quads.back.renderOrder = -1; this.scene.add(this.quads.back);
+    for (const [n, box, size, gain, focus] of [[70, [5, 4, 4], 0.0022, 0.55, 9], [2200, [20, 13, 15], 0.0055, 0.85, 9], [4200, [54, 26, 40], 0.0110, 0.95, 12]] as [number, [number, number, number], number, number, number][]) this.addSnow(n, box, size, gain, focus);
+    this.director = new Director(this.cam, this.base);
+    this.resize(); this.aim(0); addEventListener("resize", this.resize); document.addEventListener("visibilitychange", this.wake); if (!still) addEventListener("pointermove", this.move, { passive: true });
   }
 
+  private addSnow(n: number, box: [number, number, number], size: number, gain: number, focus: number) {
+    const g = new BufferGeometry(), p = new Float32Array(n * 3).map(() => Math.random()), s = new Float32Array(n * 4).map(() => Math.random());
+    g.setAttribute("position", new BufferAttribute(p, 3)); g.setAttribute("seed", new BufferAttribute(s, 4));
+    const m = new ShaderMaterial({ vertexShader: SNOW_V, fragmentShader: SNOW_F, uniforms: { ...this.u, uBox: { value: new Vector3(...box) }, uPx: { value: 1 }, uFocus: { value: focus }, uSize: { value: size }, uGain: { value: gain } }, transparent: true, depthWrite: false, blending: AdditiveBlending });
+    const o = new Points(g, m); o.frustumCulled = false; this.snow.push(o); this.count.push(n); this.scene.add(o);
+  }
+
+  /** Fetch the whale, prepare everything on the graphics card, then start. */
   async load() {
-    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    const files = new Map<string, Promise<Group>>();
-    for (const w of WHALES) {
-      if (!files.has(w.url)) files.set(w.url, loader.loadAsync(w.url).then((g) => g.scene));
-      const src = await files.get(w.url)!;
-      if (this.stopped) return;
-      this.whales.push(this.whale(w, src));
-    }
-    this.place(0); this.r.compile(this.scene, this.cam); this.wake();
+    const get = async (f: string) => { const b = await (await fetch(this.files + f)).blob(), t = new Texture(await createImageBitmap(b, { colorSpaceConversion: "none", premultiplyAlpha: "none" })); t.flipY = false; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = 8; t.colorSpace = f.includes("color") ? SRGBColorSpace : NoColorSpace; t.needsUpdate = true; return t; };
+    const [gltf, color, normal, orm] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(this.files + "whale.glb"), get("whale-color.webp"), get("whale-normal.webp"), get("whale-orm.webp")]);
+    if (this.stopped) return;
+    let mesh: Mesh | undefined; gltf.scene.updateMatrixWorld(true); gltf.scene.traverse((o) => { if ((o as Mesh).isMesh) mesh = o as Mesh; });
+    const g = prepare(mesh!), maps: Maps = { color, normal, orm, skin: this.skin.texture };
+    for (const t of [color, normal, orm]) { this.r.initTexture(t); await new Promise((ok) => setTimeout(ok, 30)); if (this.stopped) return; }
+    this.mother = new Whale(g, maps, this.u, 13.5, 5.4); this.calf = new Whale(g, maps, this.u, 5.6, 3.4); this.scene.add(this.mother.mesh, this.calf.mesh);
+    this.mother.mesh.visible = this.calf.mesh.visible = true; await this.r.compileAsync(this.scene, this.cam); if (this.stopped) return;
+    this.begin(this.director.next(0, 0, "medium", 0.2), 0); const p = this.pass!; p.start = this.clock - p.enter - (p.leave - p.enter) * (this.still ? 0.42 : 0.22);
+    this.place(0); this.draw(); this.wake();
   }
 
-  set(s: OceanState) { this.want = s; this.wake(); }
+  /** For tests and stills: show one kind of pass now, part of the way through. */
+  show(kind: Kind, part = 0.45, shape?: number) { this.begin(this.director.next(this.clock, 0, kind, shape), 0); const p = this.pass!; p.start = this.clock - p.enter - (p.leave - p.enter) * part; this.place(0); this.draw(); }
 
-  dispose() {
-    this.stopped = true; cancelAnimationFrame(this.raf); this.raf = 0;
-    removeEventListener("resize", this.resize); removeEventListener("pointermove", this.move); document.removeEventListener("visibilitychange", this.wake);
-    this.scene.traverse((o) => {
-      const m = o as Mesh; m.geometry?.dispose();
-      const mat = m.material as MeshStandardMaterial | undefined;
-      if (mat) { for (const v of Object.values(mat)) if ((v as Texture)?.isTexture) (v as Texture).dispose(); mat.dispose(); }
-    });
-    this.r.dispose();
+  private begin(p: Pass, gap: number) { this.pass = p; this.mother?.mesh.scale.setScalar(p.size / 14); this.stats.kind = p.kind; this.stats.passes.push({ at: this.clock, kind: p.kind, gap }); if (this.stats.passes.length > 60) this.stats.passes.shift(); }
+
+  private tan = new Vector3(); private pos = new Vector3(); private ahead = new Vector3(); private side = new Vector3();
+  private place(dt: number): void {
+    const p = this.pass, m = this.mother, c = this.calf; if (!p || !m || !c) return;
+    const t = this.clock - p.start;
+    if (t > p.leave + 0.6) { const gap = 10.5 + Math.random() * 7; this.begin(this.director.next(this.clock, gap), gap); return this.place(0); }
+    const u = Math.max(0, Math.min(1, (t * p.speed) / p.length)), on = t > 0 && u < 1; m.mesh.visible = on; c.mesh.visible = on && p.kind === "pair"; if (!on) return;
+    p.curve.getPointAt(u, this.pos); p.curve.getTangentAt(u, this.tan); p.curve.getTangentAt(Math.min(1, u + 6 / p.length), this.ahead);
+    const bend = Math.atan2(this.tan.x * this.ahead.z - this.tan.z * this.ahead.x, this.tan.x * this.ahead.x + this.tan.z * this.ahead.z) * 1.6;
+    this.pos.y += 0.35 * Math.sin(t * 0.21); m.pose(this.clock, dt, this.pos, this.tan, bend);
+    if (c.mesh.visible) { this.side.set(-this.tan.z, 0, this.tan.x); this.pos.addScaledVector(this.side, 1.9 * Math.sign(this.side.z || 1)).addScaledVector(this.tan, -0.4 + 0.7 * Math.sin(t * 0.13)); this.pos.y += 2.3 + 0.35 * Math.sin(t * 0.37); c.pose(this.clock + 3, dt, this.pos, this.tan, bend); }
   }
 
-  /** One frame on demand, for the still picture and for tests. */
-  render(at?: number) { if (at !== undefined) { this.clock = at; this.u.uTime.value = at; this.place(0); } this.r.render(this.scene, this.cam); }
-
-  // -- pieces ---------------------------------------------------------------
-  private water() {
-    const m = new ShaderMaterial({
-      side: BackSide, depthWrite: false, uniforms: this.u,
-      vertexShader: "varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position.z = gl_Position.w * .9999; }",
-      fragmentShader: `${WATER}${NOISE} varying vec3 vD;
-        void main() {
-          vec3 d = normalize(vD);
-          vec3 c = water(d);
-          // Shafts: noise stretched along lines that meet at the sun, far above the frame.
-          vec2 s = vec2(-.30, 1.55), q = d.xy / max(.25, -d.z) - s;
-          float a = atan(q.x, -q.y) * 9.;
-          float ray = noise(vec2(a * 1.7 + uTime * .035, uTime * .05)) * noise(vec2(a * 4.3 - uTime * .05, uTime * .07 + 7.));
-          float fall = smoothstep(2.35, .55, length(q)) * smoothstep(-.55, .5, d.y);
-          c += vec3(.10, .30, .34) * pow(ray, 1.6) * fall * mix(1., .05, uDepth) * uDim * .62;
-          c += (hash(gl_FragCoord.xy + fract(uTime)) - .5) / 420.; // hides banding in the dark
-          gl_FragColor = vec4(max(c, 0.), 1.);
-          #include <colorspace_fragment>
-        }`,
-    });
-    const o = new Mesh(new SphereGeometry(1, 32, 24), m); o.frustumCulled = false; o.renderOrder = -1;
-    return o;
+  /** A diver's camera: it hangs, breathes and corrects. */
+  private aim(d: number) {
+    const t = this.clock; this.cam.position.set(this.base.x + 0.55 * Math.sin(t * 0.071) + 0.18 * Math.sin(t * 0.23) + this.eye.x * 0.8, this.base.y + 0.28 * Math.sin(t * 0.11 + 1) + 0.09 * Math.sin(t * 0.41) - this.eye.y * 0.5, 0.35 * Math.sin(t * 0.053));
+    const yaw = 0.030 * Math.sin(t * 0.063 + 0.6) + 0.007 * Math.sin(t * 0.29) - this.eye.x * 0.05, pitch = 0.262 - 0.17 * d + 0.016 * Math.sin(t * 0.083) + 0.005 * Math.sin(t * 0.37) - this.eye.y * 0.03;
+    this.cam.rotation.set(pitch, yaw, 0.010 * Math.sin(t * 0.097) + 0.004 * Math.sin(t * 0.31), "YXZ"); this.cam.updateMatrixWorld();
+    (this.quads.back.material.uniforms.uRay.value).multiplyMatrices(this.cam.matrixWorld, this.cam.projectionMatrixInverse);
   }
 
-  private particles() {
-    const n = 1100, p = new Float32Array(n * 3), k = new Float32Array(n);
-    let s = 7; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647); // the same snow each visit
-    for (let i = 0; i < n; i++) { p[i * 3] = (rnd() - 0.5) * 46; p[i * 3 + 1] = (rnd() - 0.5) * 24; p[i * 3 + 2] = -2 - rnd() * 34; k[i] = rnd(); }
-    const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(p, 3)); g.setAttribute("k", new BufferAttribute(k, 1));
-    const m = new ShaderMaterial({
-      transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { ...this.u, uPx: { value: 1 } },
-      vertexShader: `attribute float k; uniform float uTime, uPx; varying float vA;
-        void main() {
-          vec3 q = position;
-          q.y = mod(q.y + 12. - uTime * (.05 + k * .09), 24.) - 12.;
-          q.x += sin(uTime * .11 + k * 40.) * .5; q.z += cos(uTime * .09 + k * 70.) * .4;
-          vec4 v = modelViewMatrix * vec4(q, 1.); gl_Position = projectionMatrix * v;
-          float z = -v.z;
-          gl_PointSize = min(uPx * (10. + 26. * k * k) / z, uPx * 5.);
-          vA = (.10 + .42 * k * k) * smoothstep(1.2, 4., z) * exp(-z * .055) * (.55 + .45 * smoothstep(-9., 9., q.y));
-        }`,
-      fragmentShader: `uniform float uDepth, uDim; varying float vA;
-        void main() { float r = length(gl_PointCoord - .5) * 2.; float a = vA * smoothstep(1., .1, r);
-          gl_FragColor = vec4(vec3(.62, .86, .90) * a * mix(1., .45, uDepth) * mix(.35, 1., uDim), 1.); }`,
-    });
-    const o = new Points(g, m); o.frustumCulled = false;
-    return o;
-  }
-
-  /** Bake every part into one body space (head at +x, back up, length 1), then bend it in the vertex shader. */
-  private whale(w: Whale, src: Group): Swimmer {
-    const group = new Group(), inner = new Group(), phaseU = { value: 0 }, bendU = { value: 0 };
-    src.updateMatrixWorld(true);
-    const parts: Mesh[] = []; src.traverse((o) => { if ((o as Mesh).isMesh) parts.push(o as Mesh); });
-    const lo = new Vector3(Infinity, Infinity, Infinity), hi = lo.clone().negate(), v = new Vector3();
-    const baked = parts.map((m) => {
-      const g = new BufferGeometry(), a = m.geometry.attributes, P = new Float32Array(a.position.count * 3), N = new Float32Array(a.position.count * 3);
-      for (let i = 0; i < a.position.count; i++) {
-        v.fromBufferAttribute(a.position, i).applyMatrix4(m.matrixWorld);
-        // The files are long along z. Turn that into x.
-        P[i * 3] = v.z * w.head; P[i * 3 + 1] = v.y; P[i * 3 + 2] = -v.x * w.head;
-        lo.min(v.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])); hi.max(v);
-        v.fromBufferAttribute(a.normal, i).transformDirection(m.matrixWorld);
-        N[i * 3] = v.z * w.head; N[i * 3 + 1] = v.y; N[i * 3 + 2] = -v.x * w.head;
-      }
-      g.setAttribute("position", new BufferAttribute(P, 3)); g.setAttribute("normal", new BufferAttribute(N, 3));
-      if (a.uv) g.setAttribute("uv", a.uv);
-      if (m.geometry.index) g.setIndex(m.geometry.index);
-      return { g, m: (m.material as MeshStandardMaterial).clone() };
-    });
-    const L = hi.x - lo.x, mid = new Vector3((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2);
-    for (const { g, m } of baked) {
-      const P = g.attributes.position.array as Float32Array;
-      for (let i = 0; i < P.length; i += 3) { P[i] = (P[i] - mid.x) / L; P[i + 1] = (P[i + 1] - mid.y) / L; P[i + 2] = (P[i + 2] - mid.z) / L; }
-      m.roughness = 0.62; m.metalness = 0; m.roughnessMap = m.metalnessMap = null; m.color = new Color(1.25, 1.3, 1.35);
-      m.onBeforeCompile = (s) => {
-        Object.assign(s.uniforms, this.u, { uPhase: phaseU, uBend: bendU });
-        s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>
-          uniform float uPhase, uBend; varying vec3 vW; varying vec3 vUpN;
-          // s runs from 0 at the snout to 1 at the flukes. The stroke grows toward the tail.
-          float lift(float s) { s = max(s, 0.); float a = .006 + .098 * pow(s, 2.6); return a * sin(uPhase - s * 3.3) - .004 * sin(uPhase); }`)
-          .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>
-          float s0 = clamp(.5 - position.x, 0., 1.), e = .01;
-          float slope = -(lift(s0 + e) - lift(s0 - e)) / (2. * e), turn = -2. * uBend * (.5 - s0) * -1.;
-          objectNormal = normalize(vec3(objectNormal.x - slope * objectNormal.y - turn * objectNormal.z, objectNormal.y + slope * objectNormal.x, objectNormal.z + turn * objectNormal.x));`)
-          .replace("#include <begin_vertex>", `vec3 transformed = position;
-          float s1 = clamp(.5 - position.x, 0., 1.);
-          // Pectoral fins: whatever stands out from the body in its front half, hinged at the shoulder.
-          float out1 = max(0., abs(position.z) - .095) * smoothstep(.62, .5, s1);
-          transformed.y += out1 * (.17 * sin(uPhase * .5 + .8) + .05 * sin(uPhase - 1.2));
-          transformed.x -= out1 * .10 * (.5 + .5 * sin(uPhase * .5 + 2.));
-          transformed.y += lift(s1); transformed.z += uBend * (position.x * position.x - .06);`)
-          .replace("#include <worldpos_vertex>", `#include <worldpos_vertex>
-          vW = (modelMatrix * vec4(transformed, 1.)).xyz; vUpN = normalize(mat3(modelMatrix) * objectNormal);`);
-        s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
-          ${WATER}${CAUSTICS} uniform float uCaustic; varying vec3 vW; varying vec3 vUpN;`)
-          .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
-          float top = smoothstep(.15, .95, normalize(vUpN).y);
-          float net = caustic(vW.xz * 1.15 + vW.y * .3, uTime * .8);
-          totalEmissiveRadiance += (diffuseColor.rgb * 1.5 + .07) * vec3(.50, .95, 1.) * net * top * uCaustic * mix(1.15, .0, uDepth);`)
-          .replace("#include <opaque_fragment>", `
-          vec3 eye = normalize(vW - cameraPosition); float dist = length(vW - cameraPosition);
-          float rim = pow(1. - max(0., dot(normalize(normal), normalize(vViewPosition))), 3.);
-          outgoingLight += vec3(.05, .15, .18) * rim * (.35 + .65 * top);
-          outgoingLight *= mix(1., .30, uDepth) * mix(.55, 1., uDim);
-          // Water takes red first, then everything.
-          outgoingLight *= exp(-dist * vec3(.034, .012, .009));
-          outgoingLight = mix(outgoingLight, water(eye), 1. - exp(-pow(dist * .0265, 1.7)));
-          #include <opaque_fragment>`);
-      };
-      const mesh = new Mesh(g, m); mesh.frustumCulled = false; inner.add(mesh);
-    }
-    inner.scale.setScalar(w.length); group.add(inner); this.scene.add(group);
-    return { ...w, group, phaseU, bendU, bank: 0, yaw: 0 };
-  }
-
-  // -- motion ---------------------------------------------------------------
-  private place(dt: number) {
-    for (const w of this.whales) {
-      const at = (this.clock / w.period + w.phase) * Math.PI * 2, e = 0.012;
-      const p = w.path(at), f = w.path(at + e).sub(w.path(at - e)).normalize(), g = w.path(at + 6 * e).sub(w.path(at + 4 * e)).normalize();
-      const yaw = Math.atan2(-f.z, f.x), next = Math.atan2(-g.z, g.x), turn = Math.atan2(Math.sin(next - yaw), Math.cos(next - yaw));
-      // A whale leans into a turn and bends along it.
-      const lean = Math.max(-0.5, Math.min(0.5, turn * 6)); w.bank += (lean - w.bank) * (dt ? 1 - Math.exp(-dt * 0.6) : 1);
-      w.group.position.copy(p); w.group.rotation.set(-w.bank, yaw, Math.asin(f.y) * 0.9, "YZX");
-      w.bendU.value = -w.bank * 0.22;
-      // Strokes come in slow bouts: a few beats, then a glide.
-      const c = this.clock / w.beat; w.phaseU.value = (c + 0.32 * Math.sin(c * 0.9)) * Math.PI * 2;
-    }
+  private one(m: Mesh, to: WebGLRenderTarget | null, clear = false) { this.stage.clear(); this.stage.add(m); this.r.setRenderTarget(to); if (clear) { this.r.setClearColor(new Color(0), 0); this.r.clear(true, false, false); } this.r.render(this.stage, this.flat); }
+  private draw() {
+    this.u.uFrame.value = this.speed > 0 ? (this.u.uFrame.value + 1) % 64 : 0;
+    this.one(this.quads.waves, this.waves); this.one(this.sheet, this.caustic, true);
+    this.r.setRenderTarget(this.image); this.r.clear(true, true, false); this.r.render(this.scene, this.cam);
+    this.one(this.quads.shaft, this.shaft); this.one(this.quads.final, null);
   }
 
   private move = (e: PointerEvent) => { this.mouse.set(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5); };
   private resize = () => {
-    const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight;
-    this.r.setPixelRatio(this.stats.ratio); this.r.setSize(w, h, false);
-    this.cam.aspect = w / h; this.cam.fov = w < h ? 58 : 42; this.cam.updateProjectionMatrix();
-    (this.snow.material as ShaderMaterial).uniforms.uPx.value = this.stats.ratio * h / 900 * 2.2;
-    if (!this.raf) this.r.render(this.scene, this.cam);
+    const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, q = LEVELS[this.stats.level];
+    this.r.setPixelRatio(this.stats.ratio); this.r.setSize(w, h, false); const W = this.canvas.width, H = this.canvas.height;
+    const smooth = W * H > 1.7e6 || this.stats.level > 2 ? 2 : 4; if (this.image.samples !== smooth) { this.image.samples = smooth; this.image.dispose(); }
+    this.image.setSize(W, H); this.shaft.setSize(Math.max(2, Math.round(W * q.scale)), Math.max(2, Math.round(H * q.scale)));
+    (this.quads.final.material.uniforms.uTexel.value as Vector2).set(1 / this.shaft.width, 1 / this.shaft.height); this.quads.shaft.material.uniforms.uSteps.value = q.steps;
+    this.cam.aspect = w / h; this.cam.fov = w < h ? 66 : 52; this.cam.updateProjectionMatrix();
+    this.snow.forEach((s, i) => { s.material.uniforms.uPx.value = H / Math.tan((this.cam.fov * Math.PI) / 360); s.geometry.setDrawRange(0, Math.round(this.count[i] * q.snow)); });
+    if (!this.raf) { this.aim(this.u.uDepth.value); this.draw(); }
   };
 
-  /** Start the loop if something has to move. */
+  set(s: OceanState) { this.want = s; this.wake(); }
   private wake = () => {
     if (this.stopped || document.hidden) { cancelAnimationFrame(this.raf); this.raf = 0; return; }
     if (!this.raf) { this.last = 0; this.raf = requestAnimationFrame(this.tick); }
   };
-
   /** Resolves once the picture has come to rest. */
   settled() { return this.raf ? new Promise<void>((ok) => { this.onSettle = ok; }) : Promise.resolve(); }
+
+  /** Move by dt seconds and draw. Used by the loop and, with fixed steps, by the recorder. */
+  step(dt: number) {
+    const page = this.want.scene === "page"; this.clock += dt * this.speed; this.u.uTime.value = this.clock;
+    const ease = this.still ? 1 : 1 - Math.exp(-dt * 1.5), dim = page ? 0.5 : 1;
+    this.u.uDepth.value += (this.want.depth - this.u.uDepth.value) * ease; this.u.uDim.value += (dim - this.u.uDim.value) * ease;
+    if (this.speed > 0) this.eye.lerp(this.mouse, 1 - Math.exp(-dt * 0.9));
+    this.aim(this.u.uDepth.value); this.place(dt * this.speed); this.draw();
+  }
 
   private tick = (now: number) => {
     this.raf = requestAnimationFrame(this.tick);
     const page = this.want.scene === "page", gap = now - (this.last || now - 16);
     if (page && this.last && gap < 1000 / 30 - 3) return; // 30 frames a second are enough behind text
     this.last = now;
-    const dt = Math.min(gap / 1000, 0.1), goal = this.want.frozen || this.still ? 0 : page ? 0.6 : 1;
-    this.speed += (goal - this.speed) * (this.still ? 1 : 1 - Math.exp(-dt * (this.want.frozen ? 10 : 3.2))); // a sound takes under two seconds, so stop quickly and wake slowly
+    const dt = Math.min(gap / 1000, 0.1), goal = this.want.frozen || this.still ? 0 : page ? 0.8 : 1;
+    this.speed += (goal - this.speed) * (this.still ? 1 : 1 - Math.exp(-dt * (this.want.frozen ? 10 : 3.2)));
     if (goal === 0 && this.speed < 0.012) this.speed = 0;
-    this.clock += dt * this.speed; this.u.uTime.value = this.clock;
-    const ease = this.still ? 1 : 1 - Math.exp(-dt * 1.5), dim = page ? 0.5 : 1;
-    this.u.uDepth.value += (this.want.depth - this.u.uDepth.value) * ease; this.u.uDim.value += (dim - this.u.uDim.value) * ease;
-    const d = this.u.uDepth.value; this.sun.intensity = 3.2 * (1 - 0.86 * d); this.sky.intensity = 0.85 * (1 - 0.5 * d);
-    if (this.speed > 0) this.eye.lerp(this.mouse, 1 - Math.exp(-dt * 1.4));
-    this.cam.position.set(this.eye.x * 1.5, 0.3 - this.eye.y * 0.9 + Math.sin(this.clock * 0.13) * 0.18, 4);
-    this.cam.lookAt(this.eye.x * 0.5, 0.6 - d * 0.9, -30);
-    this.place(dt); this.r.render(this.scene, this.cam); this.watch(gap);
-    const calm = Math.abs(this.want.depth - d) < 0.004 && Math.abs(dim - this.u.uDim.value) < 0.004;
+    this.step(dt); this.watch(gap);
+    const calm = Math.abs(this.want.depth - this.u.uDepth.value) < 0.004 && Math.abs((page ? 0.5 : 1) - this.u.uDim.value) < 0.004;
     if (this.speed === 0 && calm) { cancelAnimationFrame(this.raf); this.raf = 0; this.onSettle?.(); this.onSettle = undefined; }
   };
 
-  /** Lower the resolution when frames run late, and raise it again when there is room. */
+  /** Late frames cost particles and shaft samples first, then resolution, never below the page size. Good times bring them back. */
   private watch(gap: number) {
-    const s = this.stats; s.frames++;
-    if (gap > 250) return; // a tab switch, not a slow frame
-    s.ms.push(gap); if (s.ms.length > 600) s.ms.shift();
-    this.seen += gap; this.drawn++;
-    if (this.seen < 1500) return;
+    const s = this.stats; s.frames++; if (gap > 250) return; // a tab switch, not a slow frame
+    s.ms.push(gap); if (s.ms.length > 9000) s.ms.shift();
+    this.seen += gap; this.drawn++; if (this.seen < 1500) return;
     const mean = this.seen / this.drawn, target = this.want.scene === "page" ? 1000 / 30 : 1000 / 60; s.fps = 1000 / mean; this.seen = this.drawn = 0;
-    this.slow = mean > target * 1.18 ? this.slow + 1 : mean < target * 1.04 ? this.slow - 0.1 : this.slow;
-    const step = this.slow >= 2 ? -0.25 : this.slow <= -2 ? 0.25 : 0;
-    if (!step) return;
-    const next = Math.max(0.6, Math.min(this.maxRatio, s.ratio + step)); this.slow = 0;
-    if (step < 0) this.maxRatio = Math.max(0.6, next); // do not climb back into trouble
-    if (next !== s.ratio) { s.ratio = next; this.resize(); }
+    if (this.want.frozen || this.speed < 0.5) return;
+    this.slow = mean > target * 1.15 ? Math.max(0, this.slow) + 1 : mean < target * 1.04 ? Math.min(0, this.slow) - 0.1 : this.slow * 0.8;
+    if (this.slow >= 2) { this.slow = 0; if (s.level < LEVELS.length - 1) s.level++; else if (s.ratio > 1) s.ratio = Math.max(1, s.ratio - 0.25); else return; this.warm++; this.resize(); }
+    else if (this.slow <= -2 * (1 + this.warm)) { this.slow = 0; if (s.ratio < this.maxRatio) s.ratio = Math.min(this.maxRatio, s.ratio + 0.25); else if (s.level > 0) s.level--; else return; this.resize(); }
+  }
+
+  dispose() {
+    this.stopped = true; cancelAnimationFrame(this.raf); this.raf = 0; removeEventListener("resize", this.resize); document.removeEventListener("visibilitychange", this.wake); removeEventListener("pointermove", this.move);
+    this.scene.traverse((o) => { const m = o as Mesh; if (m.geometry) { m.geometry.dispose(); for (const v of Object.values((m.material as ShaderMaterial).uniforms)) if ((v.value as Texture)?.isTexture) (v.value as Texture).dispose(); (m.material as ShaderMaterial).dispose(); } });
+    for (const t of [this.caustic, this.skin, this.waves, this.image, this.shaft]) t.dispose(); this.sheet.geometry.dispose(); this.r.dispose(); this.r.forceContextLoss();
   }
 }

@@ -168,7 +168,7 @@ More: [architecture](docs/ARCHITECTURE.md), [methodology](docs/METHODOLOGY.md).
 
 ## Credits
 
-- Humpback whale model: ["Game-ready Humpback Whale"](https://sketchfab.com/3d-models/game-ready-humpback-whale-da07e3ff73914ff28d2b8cf9da794036) by Allie2k, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Compressed and re-lit here, and moved by a shader.
+- Humpback whale model: ["High-Poly Humbpack Whale"](https://sketchfab.com/3d-models/5a6a09f1c27e4d0f890f2a30c10d7a81) by K9239, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: straightened, smoothed, rigged for swimming, simplified, and given new colour, normal and roughness maps.
 - Sounds: Watkins Marine Mammal Sound Database, Woods Hole Oceanographic Institution. No recording is included in this repository.
 - Modern recordings: "Azores Dolphin Whistle Clips" by R. Diamant and J. Jerinić ([10.5281/zenodo.23927414](https://doi.org/10.5281/zenodo.23927414)) and "Eastern Mediterranean Dolphin Whistle Clips" by A. Scheinin, Y. Zuriel, R. Diamant and J. Jerinić ([10.5281/zenodo.22649833](https://doi.org/10.5281/zenodo.22649833)), both CC BY 4.0. Measured here, not redistributed.
 - Dated trees: Steeman et al. 2009, and Lloyd and Slater 2021 (Zenodo 4456088, CC0). Body lengths: Slater et al. 2010.

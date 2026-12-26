@@ -53,9 +53,13 @@ select:hover { border-color: var(--live-dim); }
 .results { transition: opacity .3s; } .results.dim { opacity: .45; }
 
 /* The living ocean sits behind every page. */
-.ocean { position: fixed; inset: 0; z-index: -1; background: linear-gradient(#0b3344 0, #06202f 30%, #030d17 68%, #01060c); } .ocean canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.8s ease; }
-.ocean.live canvas { opacity: 1; } .ocean.still { background: #030d17 url(/ocean/still.webp) center / cover; }
-.ocean::after { content: ""; position: absolute; inset: 0; background: rgb(3 9 16 / .58); opacity: 0; transition: opacity 1.2s ease; } .ocean.at-page::after { opacity: 1; }
+.ocean { position: fixed; inset: 0; z-index: -1; background: linear-gradient(#1d74ad 0, #0c4596 32%, #04206a 64%, #010e40); } .ocean canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.8s ease; }
+.ocean.live canvas { opacity: 1; } .ocean.still { background: #04206a url(/ocean/still.webp) center / cover; }
+@media (max-aspect-ratio: 1/1) { .ocean.still { background-image: url(/ocean/still-tall.webp); } }
+.ocean::after { content: ""; position: absolute; inset: 0; background: rgb(3 9 16 / .58); opacity: 0; transition: opacity 1.2s ease; } .ocean.at-page::after { opacity: 1; } .ocean.still.at-page::after { background: rgb(3 9 16 / .8); }
+/* A shadow under the title only, so it stays readable when a whale passes behind it. */
+.ocean::before { content: ""; position: absolute; inset: 0; z-index: 1; opacity: 0; transition: opacity 1.2s ease; background: radial-gradient(ellipse 62rem 34rem at 12% 100%, rgb(1 7 28 / .82), rgb(1 7 28 / .55) 45%, transparent 75%); } .ocean.at-home::before { opacity: 1; }
+body:has(.ocean.at-home) nav { background: linear-gradient(rgb(2 12 44 / .74), rgb(2 12 44 / .5)); border-color: transparent; } body:has(.ocean.at-home) nav a, body:has(.ocean.at-home) .ocean-switch { color: #dbe8ee; }
 .ocean-switch { display: flex; align-items: center; gap: .5rem; font-size: .875rem; color: var(--muted); white-space: nowrap; } .ocean-switch:hover { color: var(--text); }
 .ocean-switch i { width: 26px; height: 14px; border: 1px solid var(--muted); border-radius: 3px; position: relative; } .ocean-switch i::after { content: ""; position: absolute; inset: 2px auto 2px 2px; width: 9px; border-radius: 1px; background: var(--muted); transition: transform .15s ease-out; }
 .ocean-switch[aria-checked=true] i { border-color: var(--live); } .ocean-switch[aria-checked=true] i::after { background: var(--live); transform: translateX(11px); }
@@ -63,7 +67,7 @@ select:hover { border-color: var(--live-dim); }
 /* Home: the scene first, then the tree one scroll down. */
 .hero { min-height: calc(100dvh - 54px); display: grid; gap: 1.1rem; align-content: end; justify-items: start; padding: 2rem clamp(1.2rem, 5vw, 4.5rem) clamp(2rem, 6vh, 4rem); }
 .hero h1 { font-size: clamp(3rem, 7vw, 6rem); line-height: .95; } .lead { font: 300 1.4rem/1.4 var(--serif); color: #cfe0e4; }
-.actions { display: flex; gap: 1.1rem; align-items: center; flex-wrap: wrap; margin: .6rem 0 1rem; } .home-foot { font-size: .875rem; color: #a3bac4; }
+.actions { display: flex; gap: 1.1rem; align-items: center; flex-wrap: wrap; margin: .6rem 0 1rem; } .home-foot { font-size: .875rem; color: #c3d5de; } .hero h1, .hero .lead, .home-foot { text-shadow: 0 1px 14px rgb(1 7 28 / .6); }
 .home-tree { padding: 4rem clamp(1.2rem, 5vw, 4.5rem) 5rem; display: grid; gap: 1.4rem; background: linear-gradient(transparent, rgb(3 9 16 / .72) 7rem); } .home-tree > p { font: 300 1.3rem/1.45 var(--serif); max-width: 52ch; }
 
 .column { background: linear-gradient(#0f3344 0, #0a2433 24%, #07141f 62%, #040a12); border-radius: 6px; }
@@ -128,4 +132,4 @@ html { scroll-padding-top: 5rem; }
 .ladder { display: grid; gap: .5rem; } .ladder > div { display: grid; grid-template-columns: minmax(10rem, 17rem) minmax(0, 1fr) 3rem; gap: 1rem; align-items: center; font-size: .94rem; }
 .ladder .bar { position: relative; height: 12px; background: rgb(28 53 70 / .5); border-radius: 2px; } .ladder i { position: absolute; inset: 0 auto 0 0; background: var(--live-dim); border-radius: 2px; } .ladder i.old { background: #8fa5b0; } .ladder b { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ghost); }
 .stages li span:last-child { white-space: nowrap; }
-@media (max-width: 720px) { .ladder > div { grid-template-columns: minmax(0, 1fr) 3rem; gap: .3rem 1rem; } .ladder .bar { grid-column: 1; grid-row: 2; } .ladder .num { grid-column: 2; grid-row: 2; } .ocean.still { background-position: 82% center; } }
+@media (max-width: 720px) { .ladder > div { grid-template-columns: minmax(0, 1fr) 3rem; gap: .3rem 1rem; } .ladder .bar { grid-column: 1; grid-row: 2; } .ladder .num { grid-column: 2; grid-row: 2; } }
