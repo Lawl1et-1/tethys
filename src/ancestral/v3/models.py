@@ -58,10 +58,13 @@ def species_means(u: Units, j: int):
     return s, np.array([u.Y[ok & (u.sp == k), j].mean() for k in s]), np.array([(ok & (u.sp == k)).sum() for k in s], float)
 
 
-def gls(y, n, C, c, X, x0, noise=(0.0,)):
-    """C: trees x species x species, c: trees x species. REML setting per tree, then the mean over trees."""
+def gls(y, n, C, c, X, x0, noise=(0.0,), own=None):
+    """own: depth of the predicted point on each tree, for an ancestor. A living species sits at full depth.
+
+    C: trees x species x species, c: trees x species. REML setting per tree, then the mean over trees."""
     m = np.diagonal(C, axis1=1, axis2=2).mean(1)
     C, c = C / m[:, None, None], c / m[:, None]
+    o = np.ones(len(C)) if own is None else own / m
     D = np.eye(len(y))
     lam, k = (a.ravel() for a in np.meshgrid(LAMBDAS, noise, indexing="ij"))
     K = lam[:, None, None] * C[:, None] + ((1 - lam)[:, None, None] * D + k[:, None, None] * np.diag(1 / n) + 1e-6 * D)
@@ -78,13 +81,13 @@ def gls(y, n, C, c, X, x0, noise=(0.0,)):
     mean = b @ x0 + (q * Kr).sum(-1)
     Kq = np.einsum("tmij,tmj->tmi", Ki, q)
     h = x0 - np.einsum("tmi,ip->tmp", Kq, X)
-    var = s2 * np.maximum(1 - (q * Kq).sum(-1) + np.einsum("tmp,tmpq,tmq->tm", h, V, h), 1e-9)
+    var = s2 * np.maximum(1 - lam * (1 - o[:, None]) - (q * Kq).sum(-1) + np.einsum("tmp,tmpq,tmq->tm", h, V, h), 1e-9)
     t, best = np.arange(len(C)), ll.argmax(1)
     p, v = mean[t, best], var[t, best]
     return p.mean(), np.sqrt(v.mean() + p.var())
 
 
-def simple(u: Units, w: World, i: int, trees: bool, noise: bool, size: bool, rate: float | None = None):
+def simple(u: Units, w: World, i: int, trees: bool, noise: bool, size: bool, rate: float | None = None, ancestor: bool = False):
     """Candidates 1 to 4 for hidden species i. rate adds equipment as a covariate."""
     assert not (u.sp == i).any(), "the hidden species is in the training data"
     u = shifted(u)
@@ -101,7 +104,7 @@ def simple(u: Units, w: World, i: int, trees: bool, noise: bool, size: bool, rat
             z = np.array([np.nanmean(np.r_[u.rate[u.sp == k], np.nan]) if np.isfinite(u.rate[u.sp == k]).any() else np.nan for k in s])
             z = np.where(np.isfinite(z), z, np.nanmean(z))
             X.append(z - z.mean()); x0.append(rate - z.mean())  # noqa: E702
-        out[j] = gls(y, n, C[:, s[:, None], s], C[:, i, s], np.column_stack(X), np.array(x0), NOISE if noise else (0.0,))
+        out[j] = gls(y, n, C[:, s[:, None], s], C[:, i, s], np.column_stack(X), np.array(x0), NOISE if noise else (0.0,), C[:, i, i] if ancestor else None)
     return out
 
 

@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link, NavLink, Route, Routes, useLocation } from "react-router-dom";
+import Ocean, { OceanSwitch } from "./ocean/Ocean";
 import Ancestors from "./pages/Ancestors";
 import Explorer from "./pages/Explorer";
 import Home from "./pages/Home";
@@ -19,8 +20,9 @@ export default function App() {
   }, [pathname]);
   return (
     <>
+      <Ocean />
       <a className="skip" href="#main">Skip to content</a>
-      <nav aria-label="Main"><Link to="/" className="brand">Ancestral Voice</Link><div>{PAGES.map(([to, l]) => <NavLink key={to} to={to}>{l}</NavLink>)}</div></nav>
+      <nav aria-label="Main"><Link to="/" className="brand">Ancestral Voice</Link><div>{PAGES.map(([to, l]) => <NavLink key={to} to={to}>{l}</NavLink>)}</div><OceanSwitch /></nav>
       <main id="main">
         <Routes>
           <Route path="/" element={<Home />} /><Route path="/explorer" element={<Explorer />} /><Route path="/lab" element={<Lab />} />

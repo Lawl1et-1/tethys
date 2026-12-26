@@ -100,3 +100,28 @@ def test_the_locked_tapes_need_a_committed_winner(tmp_path, monkeypatch):
     monkeypatch.setattr(data, "WINNER", tmp_path / "winner.json")
     with pytest.raises(PermissionError):
         data.calls("locked")
+
+
+def test_an_ancestor_sits_at_its_own_depth():
+    from ancestral.v3.ancestor import with_ancestor
+    from ancestral.v3.models import World
+
+    C = np.array([[10.0, 6, 2], [6, 10, 2], [2, 2, 10]])  # a and b split at 6, c at 2
+    w, i = with_ancestor(World(C, C[None], np.zeros(3)), ["a", "b", "c"], ["a", "b"])
+    assert w.main[i].tolist() == [6, 6, 2, 6] and np.array_equal(w.trees[0], w.main)
+
+
+def test_simple_models_know_more_about_an_ancestor_close_to_its_descendants():
+    from ancestral.v3.ancestor import estimate, with_ancestor
+    from ancestral.v3.models import Units, World
+
+    rng, S = np.random.default_rng(0), 16
+    C = np.full((S, S), 0.0)
+    for a in range(0, S, 4):
+        C[a : a + 4, a : a + 4] = 9.0
+    np.fill_diagonal(C, 10.0)
+    y = np.linalg.cholesky(C) @ rng.standard_normal(S)
+    w, i = with_ancestor(World(C, C[None], np.zeros(S)), [str(k) for k in range(S)], ["0", "1", "2", "3"])
+    u = Units(y[:, None], np.full((S, 1), np.nan), np.zeros((S, 1)), np.arange(S), np.zeros(S, int), np.zeros(S))
+    m, sd = estimate("old", u, w, i)[0]
+    assert abs(m - y[:4].mean()) < 1.0 and sd < y.std()
