@@ -87,6 +87,7 @@ def run(job):
     while (j := get(f"/api/jobs/{jid}"))["state"] not in ("done", "failed", "cancelled"):
         time.sleep(0.05)
     if j["state"] != "done":
+        save(name, {"refused": j.get("error")})
         return f"{name}: {j.get('error')}"
     for t in j["result"].get("takes", []) if kind == "generate" else []:
         y, sr = sf.read(io.BytesIO(base64.b64decode(t["audio"])))
@@ -114,7 +115,7 @@ def answers():
             ids += [x["record_id"] for x in r]
     ids = sorted(set(ids))
     with ThreadPoolExecutor(4) as pool:
-        list(pool.map(lambda i: save(f"recordings/{i}", get(f"/api/recordings/{i}")), ids))
+        list(pool.map(lambda i: save(f"recordings/{i}", get(f"/api/recordings/{i}")), [i for i in ids if not (WORK / f"data/{slug(f'recordings/{i}')}.json").exists()]))
     nodes, methods = [n for n in tree["nodes"] if n["reconstruct"]], [m["key"] for m in status["ancestor_models"]]
     each = [{"node": n["id"], "method": m, "call": c} for n in nodes for c in n["calls"] for m in methods]
     jobs = [("reconstruct", b) for b in each] + [("validate", {"species": s, "call": c, "model": status["models"][0]["key"]}) for s in names for c in calls]
@@ -157,9 +158,10 @@ def site():
         shutil.copytree(WORK / d, out / d, copy_function=os.link)
     shutil.copytree(R / "docs/media", out / "media")
     for page in ("explorer", "lab", "ancestors", "listen", "validation", "method", "archive"):
-        (out / page).mkdir(exist_ok=True)
-        shutil.copy(out / "index.html", out / page / "index.html")
+        # GitHub Pages serves lab.html at /lab. A folder would redirect to /lab/ and could lose "?species=".
+        shutil.copy(out / "index.html", out / f"{page}.html")
     shutil.copy(out / "index.html", out / "404.html")
+    (out / ".nojekyll").touch()
     n = [f.stat().st_size for f in out.rglob("*") if f.is_file()]
     print(len(n), "files,", sum(n) // 10**6, "MB, biggest", max(n) // 10**6, "MB")
 

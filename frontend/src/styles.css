@@ -135,5 +135,6 @@ html { scroll-padding-top: 5rem; }
 @media (max-width: 720px) { .ladder > div { grid-template-columns: minmax(0, 1fr) 3rem; gap: .3rem 1rem; } .ladder .bar { grid-column: 1; grid-row: 2; } .ladder .num { grid-column: 2; grid-row: 2; } }
 
 .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1.4rem; } .gallery img, .gallery video { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 4px; display: block; background: #04206a; } .gallery figcaption { margin-top: .45rem; font-size: .9rem; }
-.links { list-style: none; padding: 0; display: grid; gap: .55rem; } .archive-note { min-width: 16rem; max-width: 34rem; font-size: .88rem; overflow-wrap: anywhere; }
+.links { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .55rem; overflow-wrap: anywhere; } .page > * { min-width: 0; } .archive-note { min-width: 16rem; max-width: 34rem; font-size: .88rem; overflow-wrap: anywhere; }
 input[type="search"] { font: inherit; font-size: .95rem; color: var(--text); background: var(--abyss); border: 1px solid var(--line); border-radius: 3px; padding: .5rem .7rem; min-width: 0; }
+.links .muted { white-space: normal; }

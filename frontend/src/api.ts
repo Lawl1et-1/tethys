@@ -86,7 +86,9 @@ export const DRAWS = 6;
 async function saved<T>(url: string): Promise<T> {
   const r = await fetch(file(url)).catch(() => null);
   if (!r?.ok) throw new ApiError("This result is not part of the public site. Run the app on your computer to compute it.");
-  return (await r.json()) as T;
+  const answer = await r.json();
+  if (answer?.refused) throw new ApiError(answer.refused);
+  return answer as T;
 }
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
