@@ -35,7 +35,7 @@ export default function Ancestors() {
     <div className="page">
       <header className="page-head"><h1>Ancestral voice lab</h1><p>Estimate how an extinct ancestor may have sounded, from the living species around it on the tree.</p></header>
       <div className="setup">
-        <NodePicker nodes={tree.nodes} value={node} onChange={(id) => setQ({ node: id }, { replace: true })} />
+        <NodePicker nodes={tree.nodes} value={node} asked={q.get("node")} onChange={(id) => setQ({ node: id }, { replace: true })} />
         <div className="setup-form">
           <Select label="Method" value={chosen} onChange={setMethod} options={methodOptions(status)} />
           <Select label="Sound" value={asked} onChange={setCall} options={calls.map((c) => [c, callName(c)])} />

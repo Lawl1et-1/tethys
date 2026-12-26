@@ -1,5 +1,45 @@
 # Methodology
 
+The app uses version 3. Version 1 stays behind a config switch and is described in the second half. The rules of version 3, written before any fit, are in [PROTOCOL_V3.md](PROTOCOL_V3.md).
+
+# Version 3, toothed whales
+
+## Measuring a call
+
+A detector follows each call through time instead of describing a whole recording.
+
+- **Whistles:** lowest, highest, start and end frequency, and frequency range.
+- **Pulsed calls:** pulses per second and loudest frequency.
+- **Dropped:** duration and turns in pitch. Two tapes of one species differ as much on them as two species do (agreement 0.01 and 0.17, against a limit of 0.20 set in advance).
+
+Porpoises and sperm whales do not whistle, so their recordings show how often the detector is wrong: 1 clip in 29 for sperm whales once two clips with noted dolphins are set aside. The price is missed whistles: it finds 66% of those marked by hand in modern recordings.
+
+A whistle that touches the top of what the recorder could hold is marked as cut, not taken at face value.
+
+## From calls to species
+
+One tape, one day of modern recording or one published study counts as one unit. A species value is the mean of its units. Published values are shifted by the average gap between published and measured values, worked out without the hidden species.
+
+## From species to ancestors
+
+The method in use is Pagel's lambda, solved by generalised least squares on the dated tree of Steeman et al. 2009. Whistles and pulsed calls are fitted apart. An ancestor is one more point on the tree, placed at the common ancestor of its living descendants. It gets an estimate only when living species with usable values exist on both sides of the split.
+
+Intervals cover 80% and describe a species living at that point of the tree. They do not include uncertainty in the tree or its dates. "Not narrowed" means the estimate is no more precise than the spread among living species.
+
+Five other models were compared with it: with tape noise, averaged over 150 dated trees, with body length, a hierarchical Bayesian model, and an average of three. None was clearly better on hidden species, so the simplest was kept.
+
+## Generating a sound
+
+A small diffusion model draws one call as a set of tracks over time: pitch and loudness for a whistle, pulse rate and loudness in 24 bands for a pulsed call. An oscillator or filtered pulses then turn the tracks into sound. For each request:
+
+1. 32 calls are drawn for the estimated traits;
+2. each is measured with the detector used on real recordings, after a faint noise floor is added;
+3. the three closest to the estimate are kept, and their remaining error is shown.
+
+Duration and turns in pitch are borrowed from living oceanic dolphins, because the tree says nothing about them. Part of the good fit is by construction: an oscillator goes where it is told. Matching the numbers does not make a sound realistic.
+
+# Version 1, kept behind the switch
+
 ## Measuring a recording
 
 Every recording goes through the same steps, whatever the species.

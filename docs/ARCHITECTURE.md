@@ -11,12 +11,17 @@ src/ancestral/
   phylogeny/              dated tree, ancestors, distances
   reconstruction/         all methods, one function
   validation/             hidden species, hidden groups, controls
-  generation/             mel images, network, voice selection
+  generation/             version 1: mel images, network, voice selection
+                          version 3: tracks.py (network), speak.py (drawing),
+                          hear.py (measuring), worker.py (separate process)
+  v3/                     version 3: detector, units, models, final test guard,
+                          ancestor estimates, serve.py (what the app reads)
   dataset.py              recordings to species averages
   service.py              what the app can ask for
 backend/                  FastAPI routes and background jobs
 frontend/                 React app
-experiments/              raw results of every validation run
+experiments/              raw results of version 1
+results/v3/               raw results of version 3
 tests/                    synthetic data only
 ```
 
@@ -33,7 +38,23 @@ your CSV ---------------------> added.parquet ---^               embeddings/*.np
 
 Each step reads files and writes files, so any step can be rerun alone.
 
+Version 3 has its own path. Each step is a script in `scripts/v3_*.py`:
+
+```
+tapes, modern clips, published table -> calls -> selection.json -> winner.json (committed)
+locked tapes -> calls, sealed ---------------------------------------> final.json, once
+everything ----------------------------------------------------------> ancestors.json -> app
+```
+
 ## Choices
+
+**Two versions.** `reconstruction.version` in the config chooses 3 or 1. With 3 the app reads `results/v3/ancestors.json`, made in advance, so an estimate is instant. With `toothed_model: auto` it uses whatever `final.json` allows.
+
+**The final test guards itself.** The loader refuses to open the locked features until the winner is committed, and the script refuses to run twice.
+
+**Sound has its own process.** The generator stays loaded on the GPU, away from the web server, with four helpers that only measure. The helpers never load PyTorch, which keeps each at about 0.14 GB instead of 1.3 GB. The process reports each finished step, stops between steps when asked, remembers the last 40 results, and quits when the server does. Half precision was tested: same sound, but slower on a network this small, so it is not used.
+
+**One ocean.** A single WebGL canvas sits behind every page and survives navigation. It loads after the page, draws at 60 frames a second on Home and 30 elsewhere, stops while a sound is being made or the tab is hidden, and lowers its resolution when frames run late. Phones, weak machines and visitors who prefer less motion get a still picture.
 
 **Partial downloads.** The archive edition is several gigabytes of Parquet. The scripts read the metadata first, choose recordings, then fetch only the blocks that hold them.
 
@@ -41,9 +62,9 @@ Each step reads files and writes files, so any step can be rerun alone.
 
 **Jobs.** Reconstruction, validation and generation run as background jobs. The app shows the stages the server reports with their real durations.
 
-**Results come from files.** The Validation page computes its sentences from the files in `experiments/`. A method is said to beat another only when the 95% interval of the paired difference excludes zero.
+**Results come from files.** The Validation page computes its sentences from the files in `results/v3/` and `experiments/`. A method is said to beat another only when the 95% interval of the paired difference excludes zero.
 
-**Low memory.** The generator is small enough to train in half an hour, using about 1 GB of GPU memory. The app itself runs without a GPU.
+**Low memory.** The first generator is small enough to train in half an hour, using about 1 GB of GPU memory. The app itself runs without a GPU.
 
 ## Interface
 
@@ -57,7 +78,8 @@ Each step reads files and writes files, so any step can be rerun alone.
 | `GET /api/embeddings/{model}` | map of recordings |
 | `GET /api/experiments` | stored validation results |
 | `POST /api/reconstruct`, `/generate`, `/validate` | start a job |
-| `GET /api/jobs/{id}` | stages, result or error |
+| `GET /api/jobs/{id}` | stages, progress, result or error |
+| `POST /api/jobs/{id}/cancel` | stop a job |
 
 ## Extending
 

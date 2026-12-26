@@ -52,6 +52,20 @@ def test_baleen_ancestors_are_refused_with_the_reason(svc):
 
 
 @ready
+def test_every_missing_estimate_gives_the_right_reason(svc):
+    dolphins = set(svc.tree.nodes) & {i for i in svc.tree.nodes if node(svc, "Delphinidae") in svc.tree.path_to_root(i)}
+    for i, n in svc.tree.nodes.items():
+        why = svc.node_block(i)
+        assert (why is None) == bool(svc.calls_for(i))
+        if why and not n.is_tip:
+            assert "baleen calls for baleen" not in why  # the wording of version 1
+            assert (why == serve.ONE_SIDE) == (i in dolphins)
+    only_whistles = next(i for i in svc.tree.nodes if svc.calls_for(i) == ("whistle",))
+    with pytest.raises(Unavailable, match="no estimate for pulsed calls"):
+        svc.pick_call(only_whistles, "pulsed")
+
+
+@ready
 def test_estimates_are_ordered_and_inside_their_intervals(svc):
     for call in svc.v3.calls_for(node(svc, "Delphinidae")):
         for t, f in svc.reconstruct(node(svc, "Delphinidae"), "auto", "clap", call)["features"].items():

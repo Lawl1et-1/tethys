@@ -6,9 +6,10 @@ from __future__ import annotations
 
 import base64
 import json
-from functools import cached_property
+from functools import cache, cached_property
 
 import numpy as np
+import pandas as pd
 
 from ancestral.config import ROOT
 from ancestral.v3.data import natural
@@ -25,11 +26,25 @@ BALEEN = (
     "predicted a hidden baleen whale no better than the average of the others, while the recorder alone did better than both. "
     "Such an estimate would describe tape recorders, not whales. The real recordings are still in the Acoustic lab."
 )
+ONE_SIDE = "Living species with usable values exist on only one side of this split, so the data cannot place the ancestor."
+OUTSIDE = "Whistles and pulsed calls are estimated for oceanic dolphin ancestors only. Outside that group too few living species make the same kind of sound."
+CALLS = {"whistle": "whistles", "pulsed": "pulsed calls", "baleen_call": "baleen calls"}
 Z80 = 1.2816
 
 
 def available() -> bool:
     return FILES["ancestors"].exists() and FILES["final"].exists()
+
+
+@cache
+def unselected() -> dict:
+    """The other candidates on the locked tapes, against the old method. For information only:
+    the winner was named before the test, and nothing may be picked from this."""
+    from ancestral.v3.score import CANDIDATES, paired, per_species
+
+    M = per_species(pd.read_csv(ROOT / "results/v3/final_errors.csv"))
+    win = json.loads(FILES["final"].read_text("utf8"))["winner"]
+    return {c: paired(M[c], M.old) for c in CANDIDATES if c not in ("old", win)}
 
 
 class Ancestors:

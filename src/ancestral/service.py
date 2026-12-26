@@ -221,6 +221,8 @@ class Service:
         if not self.calls_for(node):
             if self.tree.nodes[node].parent is None:
                 return "Baleen whales call with the larynx and toothed whales with nasal lips. A single voice for their common ancestor would average two different instruments, so none is given."
+            if self.v3:
+                return v3.ONE_SIDE if any((self.tree.nodes[i].name or "").startswith("Delphinidae") for i in self.tree.path_to_root(node)) else v3.OUTSIDE
             return "Whistles and pulsed calls are reconstructed for oceanic dolphin ancestors only, and baleen calls for baleen whale ancestors only. Outside those groups too few living species make the same kind of sound."
         if self.v3:
             return None  # evidence on both sides of the split was required when the estimates were made
@@ -249,6 +251,8 @@ class Service:
         if call == "all":
             return ok[0]
         if call not in ok:
+            if self.v3:
+                raise Unavailable(f"This ancestor has no estimate for {v3.CALLS.get(call, call)}. {v3.ONE_SIDE}")
             raise Unavailable("Baleen whales are compared on baleen calls only." if ok == ("baleen_call",) else "Oceanic dolphins are compared on whistles or pulsed calls only.")
         return call
 
@@ -426,6 +430,8 @@ class Service:
         """Stored outputs of scripts/run_validation.py, aggregated."""
         out: dict = {"loo": {}, "clade": {}, "ceiling": {}, "permutation": {}}
         out["v3"] = {k: json.loads(f.read_text("utf8")) for k, f in v3.FILES.items() if k != "ancestors" and f.exists()}
+        if v3.available():
+            out["v3"]["unselected"] = v3.unselected()
         cols = ["mae", "profile_rmse_db", "cosine", "rank", "cover_50", "cover_80", "cover_95"]
         for f in sorted(EXPERIMENTS.glob("*_*.*")):
             kind, _, model = f.stem.partition("_")

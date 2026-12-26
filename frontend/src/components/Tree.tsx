@@ -36,6 +36,8 @@ export function Tree({ nodes, selected, onSelect, collapsed = NONE, height = 460
   const [hover, setHover] = useState<string | null>(null);
   const top = labels ? 150 : 14, side = labels ? 44 : 16, right = labels ? 110 : 16;
   const t = useMemo(() => layout(nodes, { collapsed, onlySampled, spacing, depth: height }), [nodes, collapsed, onlySampled, spacing, height]);
+  // Click areas stop halfway to the nearest point, so none covers its neighbour.
+  const reach = useMemo(() => new Map(t.all.map((a) => [a.id, Math.max(4, Math.min(12, ...t.all.filter((b) => b.id !== a.id).map((b) => Math.hypot(a.x - b.x, a.y - b.y) / 2)))])), [t]);
   const parents = useMemo(() => new Map(nodes.map((n) => [n.id, n.parent])), [nodes]);
   const lit = useMemo(() => {
     const focus = hover ?? selected;
@@ -76,7 +78,7 @@ export function Tree({ nodes, selected, onSelect, collapsed = NONE, height = 460
               aria-pressed={onSelect ? selected === n.id : undefined}
               className={`node ${tip ? "tip" : "ancestor"}${n.sampled ? "" : " unsampled"}${n.reconstruct ? " can" : ""}${selected === n.id ? " selected" : ""}`}
               onClick={() => onSelect?.(n.id)} onKeyDown={act(n.id)} onPointerEnter={() => setHover(n.id)} onPointerLeave={() => setHover(null)}>
-              <circle r={12} className="hit" />
+              <circle r={reach.get(n.id)} className="hit" />
               {n.folded ? <path d="M0,0L-8,-14H8Z" className="fold" /> : <circle r={tip ? 3 : 4.2} className="dot" />}
               {labels && tip && <text transform="rotate(-52)" x={10} dy="0.3em">{commonNames && n.common_name ? n.common_name : short(n.species!)}</text>}
               {labels && n.folded && <text transform="rotate(-52)" x={18} dy="0.3em">{n.name ?? `${n.total} species`}</text>}

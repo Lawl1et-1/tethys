@@ -70,6 +70,7 @@ export interface V3 {
   };
   selection?: { winner: string; lowest_error: string; species: number; mae: Record<string, number>; against_old: Record<string, Paired>; ablation: Record<string, Record<string, number>> };
   generator?: Record<string, { recordings: number; tapes: number; call_found: { new: number; old: number }; error_same_recordings: { new: number; old: number }; new_minus_old: Paired }>;
+  unselected?: Record<string, Paired>;
   setup?: Record<string, { repeatability: Record<string, number>; traits: string[]; species: string[] }>;
 }
 export interface EmbeddingMap { model: string; explained: number[]; points: { id: string; species: string; x: number; y: number }[]; species: string[]; similarity: number[][] }

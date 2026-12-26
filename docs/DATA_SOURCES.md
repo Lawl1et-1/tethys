@@ -20,6 +20,19 @@ This gives 1,263 recordings of 28 species (7 baleen, 21 toothed). Two have too l
 
 Missing dates, places and call types stay missing. Call types (tonal, pulsed, mixed) are read from words in the archivist's note and are unknown when the note does not say. A tape is identified by the first five digits of the record number.
 
+## Added in version 3
+
+| What | Source | Terms |
+| --- | --- | --- |
+| Extra Watkins tapes: 1,476 clips of 10 species for the final test, and 1,658 further cuts of tapes already used | same edition as above | as above, never redistributed |
+| Azores Dolphin Whistle Clips, bottlenose and Risso's dolphin | R. Diamant, J. Jerinić, [10.5281/zenodo.23927414](https://doi.org/10.5281/zenodo.23927414) | CC BY 4.0 |
+| Eastern Mediterranean Dolphin Whistle Clips, common and bottlenose dolphin | A. Scheinin, Y. Zuriel, R. Diamant, J. Jerinić, [10.5281/zenodo.22649833](https://doi.org/10.5281/zenodo.22649833) | CC BY 4.0 |
+| Published call values: 819 values, 74 studies, 23 species with whistles and 8 with pulsed calls | `data/reference/published_calls.csv`, one source per row | numbers only |
+| 150 dated trees of living and fossil whales | Lloyd and Slater 2021, Zenodo 4456088 | CC0 |
+| Body lengths | Slater et al. 2010, `data/reference/body_length_m.csv` | numbers only |
+
+Every published value was typed from its source and then checked against it: 914 confirmed, 19 sample sizes corrected, 112 rejected. The check is in `results/v3/published_check.md`. Some come through a later review or thesis and are marked `via`.
+
 ## Tree
 
 Steeman et al. 2009, *Radiation of extant cetaceans driven by restructuring of the oceans*, Systematic Biology 58(6): 573-585. It covers 87 living species, dated from molecular data. The file is the copy distributed as an example with [BAMM](https://github.com/macroevolution/bamm) and has no date ranges.

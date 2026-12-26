@@ -26,14 +26,14 @@ Version 3 works on toothed whales only, one call type at a time. It was tested o
 - **Better data helped a little.** On the working data, modern recordings and 74 published studies took the old method from 0.63 to 0.60.
 - **Whistles work, pulsed calls barely do**: 0.45 against 0.73 for the group mean, and 1.04 against 1.17.
 - **Equipment is still a confound.** The tree beats the recorder alone by 0.16, but that interval includes zero (0.35 better to 0.04 worse).
-- One candidate that had not been selected (tape noise, 150 trees and body length) scored 0.61 in the final test. It is not used: that would be choosing with the answers in hand. A fair test needs new recordings.
+- One candidate that had not been selected (tape noise, 150 trees and body length) scored 0.61 in the final test. It is not used: that would be choosing with the answers in hand, and its lead over the old method could be chance (-0.07, 95% interval -0.22 to +0.09). A fair test needs new recordings.
 - **Baleen ancestors were removed.** With seven usable species, the recorder predicted a hidden baleen whale better than the tree did.
 
 Every generated sound is hypothetical. The full protocol is in [docs/PROTOCOL_V3.md](docs/PROTOCOL_V3.md), raw results in `results/v3`. Versions 1 and 2 are kept.
 
 ### Speed
 
-Three candidate calls take about 1.4 s, against 13.9 s before. On a GTX 1660 Ti Max-Q laptop card, Home runs at 60 frames a second and data pages at 30. The ocean stops while a sound is made, and makes no measurable difference to the time (1.34 s on, 1.37 s off, 30 sounds each).
+Asking for a whistle takes about 1.4 s and for a pulsed call about 1.9 s, against 13.9 s with the first generator. Each request draws 32 calls and keeps the closest three. On a GTX 1660 Ti Max-Q laptop card, Home runs at 60 frames a second and data pages at 30. The ocean stops while a sound is made, and makes no measurable difference to the time (1.34 s on, 1.37 s off, 30 sounds each).
 
 ## How it works
 
@@ -165,5 +165,7 @@ More: [architecture](docs/ARCHITECTURE.md), [methodology](docs/METHODOLOGY.md).
 ## Credits
 
 - Humpback whale model: ["Game-ready Humpback Whale"](https://sketchfab.com/3d-models/game-ready-humpback-whale-da07e3ff73914ff28d2b8cf9da794036) by Allie2k, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Compressed and re-lit here, and moved by a shader.
-- Sounds: Watkins Marine Mammal Sound Database, Woods Hole Oceanographic Institution. Modern recordings: Zenodo 23927414 and 22649833. Neither is included in this repository.
+- Sounds: Watkins Marine Mammal Sound Database, Woods Hole Oceanographic Institution. No recording is included in this repository.
+- Modern recordings: "Azores Dolphin Whistle Clips" by R. Diamant and J. Jerinić ([10.5281/zenodo.23927414](https://doi.org/10.5281/zenodo.23927414)) and "Eastern Mediterranean Dolphin Whistle Clips" by A. Scheinin, Y. Zuriel, R. Diamant and J. Jerinić ([10.5281/zenodo.22649833](https://doi.org/10.5281/zenodo.22649833)), both CC BY 4.0. Measured here, not redistributed.
+- Dated trees: Steeman et al. 2009, and Lloyd and Slater 2021 (Zenodo 4456088, CC0). Body lengths: Slater et al. 2010.
 - Published call values: each row of `data/reference/published_calls.csv` names its study.
