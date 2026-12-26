@@ -23,25 +23,27 @@ Version 3 works on toothed whales only, one call type at a time. It was tested o
 
 - **The goal was missed.** The aim was a new model with 10% less error than the old method. None of the five new candidates beat it on the working data (0.60 to 0.65 against 0.60), so the old method stays.
 - **The tree does carry information.** The old method beats the group mean by 0.20 (95% interval 0.05 to 0.35). Shuffling species within their groups makes it worse (p = 0.007).
-- **Better data helped a little.** On the working data, modern recordings and 74 published studies took the old method from 0.63 to 0.60.
-- **Whistles work, pulsed calls barely do**: 0.45 against 0.73 for the group mean, and 1.04 against 1.17.
-- **Equipment is still a confound.** The tree beats the recorder alone by 0.16, but that interval includes zero (0.35 better to 0.04 worse).
-- One candidate that had not been selected (tape noise, 150 trees and body length) scored 0.61 in the final test. It is not used: that would be choosing with the answers in hand, and its lead over the old method could be chance (-0.07, 95% interval -0.22 to +0.09). A fair test needs new recordings.
+- **Better data may help a little.** On the working data, modern recordings and 74 published studies took the old method from 0.63 to 0.60 (-0.02, 95% interval -0.07 to +0.02, so not certain).
+- **Whistles work, pulsed calls do not**: 0.45 against 0.73 for the group mean on whistles. For pulsed calls the tree cannot be told apart from the group mean (1.04 against 1.17 in the final test, 0.92 against 0.90 on the working data).
+- **Equipment is still a confound.** The old method beats the recorder alone by 0.14, but that interval includes zero (0.30 better to 0.01 worse).
+- Four of the five new candidates scored slightly lower than the old method in the final test (0.61 to 0.66 against 0.68). None of these gaps is clear; the largest is -0.07 (95% interval -0.22 to +0.09). None is used: that would be choosing with the answers in hand. A fair test needs new recordings.
 - **Baleen ancestors were removed.** With seven usable species, the recorder predicted a hidden baleen whale better than the tree did.
 
 Every generated sound is hypothetical. The full protocol is in [docs/PROTOCOL_V3.md](docs/PROTOCOL_V3.md), raw results in `results/v3`. Versions 1 and 2 are kept.
 
 ### Speed
 
-Asking for a whistle takes about 1.4 s and for a pulsed call about 1.9 s, against 13.9 s with the first generator. Each request draws 32 calls and keeps the closest three. On a GTX 1660 Ti Max-Q laptop card, Home runs at 60 frames a second and data pages at 30. The ocean stops while a sound is made, and makes no measurable difference to the time (1.34 s on, 1.37 s off, 30 sounds each).
+Asking for a whistle takes about 1.4 s and for a pulsed call about 1.9 s, against 13.9 s with the first generator. These are times in the running app, where four helpers measure the sounds; `results/v3/speed.json` holds an earlier test in a single process (1.7 s and 3.1 s). Each request draws 32 calls and keeps the closest three. On a GTX 1660 Ti Max-Q laptop card, Home runs at 60 frames a second and data pages at 30. The ocean stops while a sound is made, and makes no measurable difference to the time (1.34 s on, 1.37 s off, 30 sounds each).
 
 ## How it works
 
-1. **Recordings.** 1,261 recordings of 28 species are selected from the Watkins archive, balanced by species and tape.
-2. **Measurements.** Eleven acoustic features, a 64-band spectral profile and neural embeddings are computed for each recording.
-3. **Reconstruction.** Brownian motion, Pagel's lambda and Ornstein-Uhlenbeck models estimate each ancestor with uncertainty. Three simple methods are there to compare against.
-4. **Validation.** Species, and whole groups, are hidden and predicted.
-5. **Sound.** A small generative network proposes sounds that match an ancestor's estimated features. Each is measured again, and the closest are kept.
+1. **Recordings.** Watkins archive tapes, two sets of modern recordings, and averages from 74 published studies.
+2. **Measurements.** A detector follows single whistles and pulsed calls and measures their frequencies and pulse rate.
+3. **Reconstruction.** Pagel's lambda, on a dated tree, estimates 23 oceanic dolphin ancestors with uncertainty.
+4. **Validation.** Species are hidden and predicted. The final test used tapes locked away beforehand.
+5. **Sound.** A small generative network draws 32 calls that fit the estimate. Each is measured like a real recording, and the closest three are kept.
+
+The Acoustic lab still shows the first version's measurements of 1,261 recordings: eleven features, a spectral profile and neural embeddings.
 
 In the app, turquoise always means recorded or measured. Sand always means reconstructed or generated.
 
@@ -77,8 +79,10 @@ python scripts/download_audio.py --dry-run     # shows how much will be read
 python scripts/download_audio.py
 python scripts/process_audio.py
 python scripts/embed_audio.py clap ast
-python scripts/train_generator.py 30           # minutes; optional, only for sound generation
+python scripts/train_generator.py 30           # minutes; sound generator of version 1 only
 ```
+
+These steps feed the Acoustic lab and version 1. Version 3 has its own scripts, `scripts/v3_*.py`; the order is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Its sound generator is trained by `python scripts/v3_train_tracks.py`.
 
 The BEATs-bio model needs packages that conflict with a small install, so it has its own optional environment: install `avex` next to the requirements in a second virtual environment and run `embed_audio.py beats_bio` there.
 
@@ -109,7 +113,7 @@ python scripts/process_audio.py
 python scripts/embed_audio.py clap ast
 ```
 
-The species must be one of the 87 in the tree. Duplicate audio is rejected.
+The species must be one of the 87 in the tree. Duplicate audio is rejected. New files appear in the Acoustic lab and in version 1; the estimates of version 3 do not change.
 
 ## Reconstruct an ancestor
 

@@ -11,16 +11,26 @@ import multiprocessing as mp
 import os
 import queue
 import threading
+import time
 from collections import OrderedDict
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from concurrent.futures.process import BrokenProcessPool
 
 import numpy as np
 
 HELPERS, DRAWS, KEEP = 4, 32, 3
 
 
+GONE = "The sound generator stopped. Try again, it restarts by itself."
+
+
 class Cancelled(Exception):
     pass
+
+
+def _follow():
+    """A helper leaves with the generator, even if that one was killed."""
+    threading.Thread(target=lambda: (mp.parent_process().join(), os._exit(0)), daemon=True).start()
 
 
 def _measure(a):
@@ -45,7 +55,7 @@ def _serve(inbox, outbox, stop_id):
 
     try:
         os.environ.update(OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")  # inherited by the helpers
-        speaker, pool = Speaker(), ProcessPoolExecutor(HELPERS, mp_context=mp.get_context("spawn"))
+        speaker, pool = Speaker(), ProcessPoolExecutor(HELPERS, mp_context=mp.get_context("spawn"), initializer=_follow)
         list(pool.map(_warm, range(HELPERS * 2)))
         outbox.put((0, "ready", None))
     except Exception as e:  # noqa: BLE001
@@ -62,6 +72,8 @@ def _serve(inbox, outbox, stop_id):
         n, p = job
         stop = lambda: stop_id.value == n  # noqa: E731, B023
         try:
+            if stop():
+                raise Cancelled
             outbox.put((n, "stage", f"Drawing {p['draws']} calls"))
             want = requests(p["kind"], p["traits"], np.array(p["mean"]), p["extra"], p["draws"])
             Q = speaker.draw(p["kind"], want, p["seed"], tick=lambda f: outbox.put((n, "part", 0.25 * f)))  # noqa: B023
@@ -81,8 +93,13 @@ def _serve(inbox, outbox, stop_id):
             outbox.put((n, "done", choose(Q, got, np.array(p["mean"]), np.array(p["sd"]), KEEP)))
         except Cancelled:
             outbox.put((n, "cancelled", None))
+        except BrokenProcessPool:  # a helper died: leave, and the next request starts a new generator
+            outbox.put((n, "error", GONE))
+            break
         except Exception as e:  # noqa: BLE001
             outbox.put((n, "error", repr(e)))
+    if not parent.is_alive():
+        outbox.cancel_join_thread()  # nobody reads the answers any more
     pool.shutdown(cancel_futures=True)
 
 
@@ -92,7 +109,7 @@ class Worker:
         self.inbox, self.outbox, self.stop_id = c.Queue(), c.Queue(), c.Value("q", 0)
         self.process = c.Process(target=_serve, args=(self.inbox, self.outbox, self.stop_id), name="ancestral-voice-generator")
         self.process.start()
-        self.count, self.box, self.ready, self.broken = itertools.count(1), {}, threading.Event(), None
+        self.count, self.box, self.ready, self.broken, self.started = itertools.count(1), {}, threading.Event(), None, time.time()
         self.cache: OrderedDict = OrderedDict()
         threading.Thread(target=self._listen, daemon=True).start()
 
@@ -109,7 +126,7 @@ class Worker:
                 self.ready.set()
             elif n in self.box:
                 self.box[n].put((kind, v))
-        self.broken = self.broken or "the generator process stopped"
+        self.broken = self.broken or GONE
         self.ready.set()
         for q in list(self.box.values()):
             q.put(("error", self.broken))
@@ -152,6 +169,10 @@ class Worker:
                     raise RuntimeError(v)
         finally:
             self.box.pop(n, None)
+
+    @property
+    def dead(self) -> bool:
+        return self.broken is not None or not self.process.is_alive()
 
     def close(self):
         if self.process.is_alive():

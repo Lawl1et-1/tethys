@@ -11,8 +11,8 @@ import { depthOfAge, ocean } from "../ocean/state";
 export default function Listen() {
   const [q, setQ] = useSearchParams();
   const { data: tree, error, retry } = useGet<{ nodes: TreeNode[] }>("/api/tree");
-  const { data: status } = useGet<Status>("/api/status");
-  const [method, setMethod] = useState<Method>("");
+  const { data: status, error: se, retry: sr } = useGet<Status>("/api/status");
+  const [method, setMethod] = useState<Method>((q.get("method") ?? "") as Method);
   const [take, setTake] = useState(0);
   const [seed, setSeed] = useState(0);
   const { job, result: g, error: je, busy, start, reset, cancel } = useJob<Generation>("/api/generate");
@@ -27,19 +27,19 @@ export default function Listen() {
   useEffect(() => { ocean.set({ frozen: busy }); return () => ocean.set({ frozen: false }); }, [busy]);
   const t = g?.takes[take];
   const urls = useMemo(() => (t ? { full: `data:audio/wav;base64,${t.audio}` } : null), [t]);
-  if (!tree || !status) return <Fetching error={error} retry={retry} what="generative listening" />;
+  if (!tree || !status) return <Fetching error={error ?? se} retry={() => { if (error) retry(); if (se) sr(); }} what="generative listening" />;
   if (!status.generation.available || !node) return <div className="page"><header className="page-head"><h1>Generative listening</h1></header><p className="state">{status.generation.reason ?? "No suitable ancestor has enough evidence."} Reconstructed features and profiles still work in the Ancestral lab.</p></div>;
   const call = node.calls.find((c) => c === q.get("call")) ?? node.calls[0];
-  const v3 = status.ancestor_version === 3, meta = v3 ? status.traits! : status.features, chosen = method || (v3 ? methodOptions(status, true)[0]?.[0] : "pagel");
+  const v3 = status.ancestor_version === 3, meta = v3 ? status.traits! : status.features, options = methodOptions(status, true), chosen = options.find(([k]) => k === method)?.[0] ?? (v3 ? options[0]?.[0] : "pagel");
   const go = (s: number) => { setSeed(s); setTake(0); start({ node: node.id, method: chosen, call, seed: s }); };
   return (
     <div className="page">
       <header className="page-head"><h1>Generative listening</h1><p>Hear one sound an ancestor could have made. A model invents it to fit the estimated features. Nobody has ever recorded it.</p></header>
       <div className="setup">
-        <NodePicker nodes={tree.nodes} value={node.id} asked={asked?.id} onChange={(id) => setQ({ node: id, call }, { replace: true })} filter={dolphin} />
+        <NodePicker nodes={tree.nodes} value={node.id} asked={q.get("node")} onChange={(id) => setQ({ node: id, call }, { replace: true })} filter={dolphin} />
         <div className="setup-form">
           <Select label="Sound" value={call} onChange={(c) => { setQ({ node: node.id, call: c }, { replace: true }); reset(); }} options={node.calls.map((c) => [c, callName(c)])} />
-          <Select label="Method" value={chosen} onChange={setMethod} options={methodOptions(status, true)} />
+          <Select label="Method" value={chosen} onChange={(m) => { setMethod(m); reset(); }} options={options} />
           <button className="button warm" disabled={busy} onClick={() => go(seed)}>{busy ? "Generating…" : "Generate a voice"}</button>
           {busy && <button className="button quiet" onClick={cancel}>Cancel</button>}
           {g && !busy && <button className="text" onClick={() => go(seed + 1000)}>Try different random draws</button>}
@@ -52,7 +52,7 @@ export default function Listen() {
           <p className="hypo">{g.label}</p>
           <Player key={`${take}-${g.takes[0].misfit}`} kind="hypothetical" img={t.spectrogram} waveform={t.waveform} duration={t.duration} ticks={melTicks(g.mel_centres)} fileName={`hypothetical-${node.id}-${take + 1}`}
             speeds={[{ value: 1, label: "Real speed" }]} src={() => urls.full} />
-          <p>{age(g.reconstruction.age)}. {g.reconstruction.evidence_species.length} recorded living descendants: {g.reconstruction.evidence_species.map(short).join(", ")}.</p>
+          <p>{age(g.reconstruction.age)}. {g.reconstruction.evidence_species.length} living descendants with usable values: {g.reconstruction.evidence_species.map(short).join(", ")}.</p>
         </Section>
         <Section title="Does the sound match the estimate?">
           <p className="wide">The sound is measured with the same code as the real recordings. This candidate lands {t.misfit.toFixed(1)} standard deviations from the estimate on average. It is one of the 3 closest of {g.generator.draws} draws.</p>
@@ -60,8 +60,8 @@ export default function Listen() {
         </Section>
         <Section title="Limits of this sound"><ul className="prose">
           <li>The model learned from the calls of living toothed whales. It can only recombine what they do.</li>
-          {v3 && <li>{call === "whistle" ? "Length and turns in pitch are" : "Length is"} borrowed from living oceanic dolphins, because no method could estimate {call === "whistle" ? "them" : "it"} from the tree.</li>}
-          <li>It covers 100 Hz to 20 kHz. Echolocation clicks above that are missing.</li>
+          {v3 && <li>{call === "whistle" ? "Length and turns in pitch are borrowed from living oceanic dolphins, because they change too much from tape to tape." : "Length is borrowed from living oceanic dolphins. It was not modelled for pulsed calls."}</li>}
+          <li>{v3 ? "Whistles can range from 200 Hz to 22 kHz, pulsed calls from 300 Hz to 20 kHz." : "It covers 100 Hz to 20 kHz."} Echolocation clicks above that are missing.</li>
           <li>Rhythm, repertoire and meaning are not reconstructed. The texture of the sound comes partly from the synthesis itself.</li>
           {g.reconstruction.warnings.map((w) => <li key={w}>{w}</li>)}
         </ul></Section>

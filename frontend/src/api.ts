@@ -6,7 +6,7 @@ export type Call = "all" | "whistle" | "pulsed" | "baleen_call";
 export interface Img { rows: number; cols: number; data: string }
 export interface TreeNode {
   id: string; parent: string | null; age: number; species: string | null; name: string | null;
-  common_name: string | null; sampled: number; total: number; reconstruct: boolean; blocked?: string | null; calls: Call[];
+  common_name: string | null; sampled: number; total: number; reconstruct: boolean; blocked?: string | null; calls: Call[]; used?: boolean;
 }
 export interface Status {
   recordings: number; species: number; tapes: number; archive_recordings: number | null;

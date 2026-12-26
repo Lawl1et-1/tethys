@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import type { Feature } from "../api";
 import { hz, short, value } from "../format";
 
@@ -9,7 +10,13 @@ const TOP = 5, FLOOR = -60;
 export const depth = (db: number) => (TOP - Math.min(TOP, Math.max(FLOOR, db))) / (TOP - FLOOR);
 
 export function ProfileChart({ bands, series }: { bands: number[]; series: Series[] }) {
-  const W = 720, H = 220, L = 46, B = 26;
+  const box = useRef<HTMLElement>(null), [W, setW] = useState(720);
+  // One unit is one pixel, so the labels keep their size on a phone.
+  useEffect(() => {
+    if (!box.current || typeof ResizeObserver === "undefined") return;
+    const o = new ResizeObserver(([e]) => setW(Math.max(280, Math.round(e.contentRect.width)))); o.observe(box.current); return () => o.disconnect();
+  }, []);
+  const H = 220, L = 46, B = 26;
   const lx = (f: number) => L + ((Math.log(f) - Math.log(bands[0])) / (Math.log(bands[bands.length - 1]) - Math.log(bands[0]))) * (W - L - 8);
   const y = (d: number) => 10 + depth(d) * (H - B - 10);
   const line = (v: (number | null)[]) => {
@@ -22,7 +29,7 @@ export function ProfileChart({ bands, series }: { bands: number[]; series: Serie
     return `M${ok.map((i) => `${lx(bands[i])},${y(s.high![i]!)}`).join("L")}L${ok.reverse().map((i) => `${lx(bands[i])},${y(s.low![i]!)}`).join("L")}Z`;
   };
   return (
-    <figure className="chart">
+    <figure className="chart" ref={box}>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Spectral profile: ${series.map((s) => s.label).join(", ")}`}>
         {[0, -20, -40, -60].map((d) => <g key={d}><line x1={L} x2={W - 8} y1={y(d)} y2={y(d)} className="grid" /><text x={L - 8} y={y(d)} dy="0.32em" textAnchor="end">{d}</text></g>)}
         <text x={L - 8} y={y(-60) + 17} textAnchor="end">dB</text>

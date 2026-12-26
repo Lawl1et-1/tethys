@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import type { Call, EmbeddingMap, Rec, RecView, SpeciesView, Status } from "../api";
 import { ProfileChart } from "../components/charts";
 import { Player, linearTicks } from "../components/sound";
-import { CALLS, Fetching, Section, Select } from "../components/ui";
+import { callName, CALLS, Fetching, Section, Select } from "../components/ui";
 import { short, value } from "../format";
 import { useGet } from "../hooks";
 
@@ -61,14 +61,14 @@ export default function Lab() {
   const [q, setQ] = useSearchParams();
   const { data: status, error, retry } = useGet<Status>("/api/status");
   const [call, setCall] = useState<Call>("all");
-  const [other, setOther] = useState("");
+  const [second, setOther] = useState("");
   const [model, setModel] = useState("");
   const [shown, setShown] = useState(12);
   const top = useRef<HTMLDivElement>(null);
-  const species = q.get("species") ?? "Orcinus orca";
+  const species = q.get("species") ?? "Orcinus orca", other = second === species ? "" : second;
   const { data: list, error: le, retry: lr } = useGet<Rec[]>(`/api/recordings?species=${encodeURIComponent(species)}&call=${call}`);
-  const { data: A } = useGet<SpeciesView>(`/api/species/${encodeURIComponent(species)}`);
-  const { data: B } = useGet<SpeciesView>(other ? `/api/species/${encodeURIComponent(other)}` : null);
+  const { data: A, error: ae, retry: ar } = useGet<SpeciesView>(`/api/species/${encodeURIComponent(species)}`);
+  const { data: B, error: be, retry: br } = useGet<SpeciesView>(other ? `/api/species/${encodeURIComponent(other)}` : null);
   useEffect(() => setShown(12), [species, call]);
   const names = useMemo(() => new Map(status?.per_species.map((s) => [s.species, s.common_name])), [status]);
   if (!status) return <Fetching error={error} retry={retry} what="the sound library" />;
@@ -82,12 +82,13 @@ export default function Lab() {
       <header className="page-head"><h1>Acoustic lab</h1><p>Real field recordings of living species, made between {Math.min(...years)} and {Math.max(...years)}, with everything measured from them.</p>
         <div className="tools"><Select label="Species" value={species} onChange={(s) => setQ({ species: s })} options={opts} /><Select label="Sounds" value={call} onChange={setCall} options={CALLS} /></div></header>
       <div className="split lab">
-        <div>{rec ? <Recording rec={rec} status={status} /> : list ? <p className="state">No {call} sounds are noted for this species. Choose “All sounds”.</p> : <Fetching error={le} retry={lr} what="recordings" />}</div>
+        <div>{rec ? <Recording rec={rec} status={status} /> : list ? <p className="state">{call === "all" ? "There are no recordings of this species." : `No ${callName(call).toLowerCase()} are noted for this species. Choose “All sounds”.`}</p> : <Fetching error={le} retry={lr} what="recordings" />}</div>
         <aside><h2>{names.get(species)}</h2><p><em>{species}</em></p>
           <ul className="reclist">{list?.slice(0, shown).map((r) => <li key={r.record_id}><button aria-current={r.record_id === rec?.record_id} onClick={() => setQ({ species, rec: r.record_id })}><span>{r.call_type ?? "not noted"}, {r.q_duration.toFixed(1)} s</span><span className="muted">{r.date?.slice(0, 4) ?? "undated"} {r.location?.split(",")[0] ?? ""}</span></button></li>)}</ul>
           {list && list.length > shown && <button className="text" onClick={() => setShown(shown + 24)}>Show more of {list.length}</button>}</aside>
       </div>
       <Section title="Compare species" aside={<Select label="With" value={other} onChange={setOther} options={[["", "Choose a second species…"], ...opts.filter((o) => o[0] !== species)]} />}>
+        {ae && <Fetching error={ae} retry={ar} what="this species" />}{be && <Fetching error={be} retry={br} what="the second species" />}
         {A && <ProfileChart bands={status.bands} series={[{ label: A.common_name, values: A.profile, kind: "recorded" }, ...(B ? [{ label: B.common_name, values: B.profile, kind: "muted" as const }] : [])]} />}
         {A && <div className="scroll-x"><table><thead><tr><th>Feature</th><th>{A.common_name}</th><th>Range (10–90%)</th>{B && <><th>{B.common_name}</th><th>Range (10–90%)</th></>}</tr></thead>
           <tbody>{Object.entries(status.features).map(([k, f]) => <tr key={k}><th>{f.label}</th>{[A, B].map((s, i) => s && [<td key={`${i}v`} className="num">{value(s.scalars[k].mean, f.unit)}</td>, <td key={`${i}r`} className="num muted">{value(s.scalars[k].p10, f.unit)} to {value(s.scalars[k].p90, f.unit)}</td>])}</tr>)}</tbody></table></div>}

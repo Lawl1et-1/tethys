@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import base64
 import json
+import threading
 from functools import cache, cached_property
 
 import numpy as np
@@ -49,6 +50,7 @@ def unselected() -> dict:
 
 class Ancestors:
     def __init__(self, choice: str = "auto"):
+        self._lock, self._worker = threading.Lock(), None
         self.data = json.loads(FILES["ancestors"].read_text("utf8"))
         self.final = json.loads(FILES["final"].read_text("utf8"))
         # The rule fixed before the test: the new model is used only if it won outright.
@@ -82,11 +84,24 @@ class Ancestors:
         return {t: float(natural(v, t)) for t, v in self.data["calls"][call]["not_estimated"].items()}
 
     # -- sound ---------------------------------------------------------------
-    @cached_property
+    @property
     def worker(self):
+        """The generator process. A new one replaces it if it died."""
         from ancestral.generation.worker import Worker
 
-        return Worker()
+        with self._lock:
+            if self._worker is None or self._worker.dead:
+                self._worker = Worker()
+            return self._worker
+
+    def close(self):
+        if self._worker:
+            self._worker.close()
+
+    @cached_property
+    def used(self) -> set[str]:
+        """Living species whose values feed the estimates, with or without recordings here."""
+        return {s for c in self.data["calls"].values() for s in c["living"]}
 
     def takes(self, node: str, call: str, model: str, seed: int, progress) -> list[dict]:
         """Three generated calls, closest first."""

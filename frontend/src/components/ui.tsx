@@ -35,7 +35,7 @@ export function Select<T extends string>({ label, value, onChange, options, disa
 export const CALLS: [Call, string][] = [["all", "All sounds"], ["whistle", "Whistles"], ["pulsed", "Pulsed calls"], ["baleen_call", "Baleen calls"]];
 export const callName = (c: Call) => CALLS.find(([k]) => k === c)?.[1] ?? c;
 export const methodOptions = (s: Status, statistical = false): [Method, string][] => s.ancestor_version === 3
-  ? (s.ancestor_models ?? []).map((m) => [m.key, m.live ? `${m.label}, in use` : m.label])
+  ? (s.ancestor_models ?? []).map((m) => [m.key, m.live ? `In use: ${m.label.replace(", version 1 tree", "")}` : m.label])
   : (Object.entries(s.methods) as [Method, string][]).filter(([k]) => !statistical || ["brownian", "pagel", "ou"].includes(k));
 
 export function Section({ title, children, aside }: { title: string; children: ReactNode; aside?: ReactNode }) {

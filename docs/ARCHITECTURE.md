@@ -58,7 +58,7 @@ everything ----------------------------------------------------------> ancestors
 
 **Partial downloads.** The archive edition is several gigabytes of Parquet. The scripts read the metadata first, choose recordings, then fetch only the blocks that hold them.
 
-**One place for hiding.** All hold-out logic is in `validation/holdout.py`. Hiding a species removes every tape it appears on from all evidence. A test corrupts the hidden tapes and checks that the prediction does not move.
+**One place for hiding.** In version 1, all hold-out logic is in `validation/holdout.py`. In version 3 it is in the training split of `scripts/v3_select.py` and `scripts/v3_final.py`, and the models in `v3/models.py` and `v3/bayes.py` refuse to run if the hidden species is in the training data. Hiding a species removes every tape it appears on from all evidence. A test corrupts the hidden tapes and checks that the prediction does not move.
 
 **Jobs.** Reconstruction, validation and generation run as background jobs. The app shows the stages the server reports with their real durations.
 

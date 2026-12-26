@@ -11,7 +11,7 @@ import { depthOfAge, ocean } from "../ocean/state";
 export default function Ancestors() {
   const [q, setQ] = useSearchParams();
   const { data: tree, error, retry } = useGet<{ nodes: TreeNode[] }>("/api/tree");
-  const { data: status } = useGet<Status>("/api/status");
+  const { data: status, error: se, retry: sr } = useGet<Status>("/api/status");
   const [method, setMethod] = useState<Method>("");
   const [call, setCall] = useState<Call>("all");
   const [model, setModel] = useState("");
@@ -22,7 +22,7 @@ export default function Ancestors() {
   const years = tree?.nodes.find((n) => n.id === node)?.age;
   useEffect(() => { if (years != null) ocean.set({ depth: depthOfAge(years) }); }, [years]);
   useEffect(() => { reset(); setPrevious(null); }, [node, reset]);
-  if (!tree || !status) return <Fetching error={error} retry={retry} what="the ancestral lab" />;
+  if (!tree || !status) return <Fetching error={error ?? se} retry={() => { if (error) retry(); if (se) sr(); }} what="the ancestral lab" />;
   if (!node) return <p className="state">No ancestor can be reconstructed yet. More species need recordings.</p>;
   const m = model || status.models[0]?.key, v3 = status.ancestor_version === 3, meta = v3 ? status.traits! : status.features;
   const chosen = method || (v3 ? methodOptions(status)[0]?.[0] : "pagel");
@@ -56,7 +56,7 @@ export default function Ancestors() {
           <FeatureIntervals features={r.features} meta={meta} />
           <p className="muted small">“Not narrowed” means the estimate is no more precise than knowing the animal was a {r.peer_group}. Take those rows as unknown.</p>
         </Section>
-        {r.not_estimated && Object.keys(r.not_estimated).length > 0 && <p className="muted small">Not estimated, because it changes too much from tape to tape: {Object.keys(r.not_estimated).map((k) => meta[k].label.toLowerCase()).join(" and ")}. Generated sounds borrow the average of living oceanic dolphins for these.</p>}
+        {r.not_estimated && Object.keys(r.not_estimated).length > 0 && <p className="muted small">{r.call === "pulsed" ? "Not modelled for pulsed calls" : "Not estimated, because it changes too much from tape to tape"}: {Object.keys(r.not_estimated).map((k) => meta[k].label.toLowerCase()).join(" and ")}. Generated sounds borrow the average of living oceanic dolphins for these.</p>}
         {r.evidence && <Section title="Living species behind this estimate"><div className="scroll-x"><table><thead><tr><th>Species</th><th>Tapes, days and studies</th><th>Sources</th><th>Descendant</th></tr></thead><tbody>{r.evidence.map((e) => <tr key={e.species}><th><em>{e.species}</em></th><td className="num">{e.units}</td><td>{e.sources.join(", ")}</td><td>{e.descendant ? "yes" : "no"}</td></tr>)}</tbody></table></div></Section>}
         {r.profile && <><Section title="Estimated spectral profile">
           <ProfileChart bands={status.bands} series={[{ label: "Ancestor, 80% interval", values: r.profile.mean, low: r.profile.low, high: r.profile.high, kind: "hypothetical" }, ...(other ? [{ label: `Previous run: ${other.method_label}`, values: other.profile.mean, kind: "muted" as const }] : [])]} />
@@ -75,7 +75,7 @@ export default function Ancestors() {
           <p className="muted small">Source: {r.clicks.source}</p>
         </Section>}
         {other && <Section title="Compared with your previous run"><div className="scroll-x"><table><thead><tr><th>Feature</th><th>{r.method_label}</th><th>{other.method_label}</th></tr></thead><tbody>{Object.keys(r.features).map((k) => <tr key={k}><th>{meta[k].label}</th><td className="num">{value(r.features[k].value, meta[k].unit)}</td><td className="num">{value(other.features[k]?.value, meta[k].unit)}</td></tr>)}</tbody></table></div></Section>}
-        {r.call !== "baleen_call" && <p><Link className="button warm" to={`/listen?node=${r.node}&call=${r.call}`}>Turn this estimate into sound</Link></p>}
+        {r.call !== "baleen_call" && <p><Link className="button warm" to={`/listen?node=${r.node}&call=${r.call}&method=${r.method}`}>Turn this estimate into sound</Link></p>}
       </div>}
     </div>
   );

@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import logging
 import threading
 from functools import cached_property, lru_cache
 
@@ -15,6 +16,7 @@ from ancestral.acoustic_features.features import SCALARS, band_centres, from_mod
 from ancestral.config import EXPERIMENTS, METADATA, RAW, ROOT, VOICE_MODEL, load_config
 from ancestral.dataset import CALLS, Evidence
 from ancestral.generation import mel
+from ancestral.generation.worker import Cancelled
 from ancestral.phylogeny.tree import Phylogeny
 from ancestral.preprocessing.audio import load, resample, segment, spectrogram
 from ancestral.reconstruction.methods import METHODS, STATISTICAL, interval, reconstruct
@@ -77,6 +79,10 @@ class Service:
         self.tree_meta = json.loads((ROOT / self.cfg["reconstruction"]["tree"]).read_text("utf8"))["meta"]
         self._voice_lock = threading.Lock()
         r = self.cfg["reconstruction"]
+        if r.get("version", 1) not in (1, 3):
+            raise ValueError(f"reconstruction.version must be 1 or 3, not {r['version']!r}")
+        if r.get("version", 1) == 3 and not v3.available():
+            logging.getLogger("uvicorn.error").warning("The results of version 3 are missing, so version 1 is used.")
         self.v3 = v3.Ancestors(r.get("toothed_model", "auto")) if r.get("version", 1) == 3 and v3.available() else None
 
     @cached_property
@@ -130,7 +136,7 @@ class Service:
             desc = self.tree.descendants(i) if not n.is_tip else [n.species]
             nodes.append({"id": i, "parent": n.parent, "age": n.age, "species": n.species, "name": n.name,
                           "common_name": self.common.get(n.species), "sampled": sum(s in have for s in desc), "total": len(desc),
-                          "reconstruct": self.node_block(i) is None, "blocked": self.node_block(i), "calls": self.calls_for(i)})  # fmt: skip
+                          "reconstruct": self.node_block(i) is None, "blocked": self.node_block(i), "calls": self.calls_for(i), "used": bool(self.v3 and n.species in self.v3.used)})  # fmt: skip
         return clean({"meta": self.tree_meta, "nodes": nodes})
 
     # -- recordings ---------------------------------------------------------
@@ -252,7 +258,7 @@ class Service:
             return ok[0]
         if call not in ok:
             if self.v3:
-                raise Unavailable(f"This ancestor has no estimate for {v3.CALLS.get(call, call)}. {v3.ONE_SIDE}")
+                raise Unavailable("Toothed whales do not make baleen calls. Choose whistles or pulsed calls." if call == "baleen_call" else f"This ancestor has no estimate for {v3.CALLS.get(call, call)}. {v3.ONE_SIDE}")
             raise Unavailable("Baleen whales are compared on baleen calls only." if ok == ("baleen_call",) else "Oceanic dolphins are compared on whistles or pulsed calls only.")
         return call
 
@@ -409,6 +415,8 @@ class Service:
             raise Unavailable(f"{species} has too few recordings of this call type to test.")
         methods = {}
         for m in ALL_METHODS:
+            if getattr(progress, "cancelled", bool)():
+                raise Cancelled
             progress(f"Predicting without {species}: {METHODS.get(m, 'Similar equipment (control)')}")
             r = predict_hidden(self.ev, self.tree, species, m, model, call)
             s = r["estimate"]["scalars"]

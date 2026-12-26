@@ -15,12 +15,16 @@ export function layout(nodes: TreeNode[], opts: { collapsed: Set<string>; onlySa
   const root = kids.get(null)![0];
   let column = 0;
   const all: Placed[] = [];
-  const place = (n: TreeNode): Placed | null => {
-    if (opts.onlySampled && n.sampled === 0) return null;
+  // An ancestor with an estimate always has its point, even when only published values stand behind it.
+  const known = new Map<string, boolean>();
+  const holds = (n: TreeNode): boolean => { let v = known.get(n.id); if (v == null) known.set(n.id, (v = n.reconstruct || (kids.get(n.id) ?? []).some(holds))); return v; };
+  const place = (n: TreeNode, under = false): Placed | null => {
+    if (opts.onlySampled && n.sampled === 0 && !under && !holds(n)) return null;
+    const inside = n.reconstruct && n.sampled === 0;
     const folded = opts.collapsed.has(n.id);
-    const below = folded ? [] : (kids.get(n.id) ?? []).slice().sort((a, b) => a.total - b.total).map(place).filter((k): k is Placed => !!k);
+    const below = folded ? [] : (kids.get(n.id) ?? []).slice().sort((a, b) => a.total - b.total).map((k) => place(k, inside || under)).filter((k): k is Placed => !!k);
     // With unsampled species hidden, a split with one visible side is not a split.
-    if (below.length === 1 && !n.species) return below[0];
+    if (below.length === 1 && !n.species && !n.reconstruct) return below[0];
     const x = below.length ? (below[0].x + below[below.length - 1].x) / 2 : column++ * opts.spacing;
     const p: Placed = { ...n, x, y: (n.species ? 0 : n.age / root.age) * opts.depth, kids: below, folded };
     all.push(p);
@@ -76,7 +80,7 @@ export function Tree({ nodes, selected, onSelect, collapsed = NONE, height = 460
           return (
             <g key={n.id} transform={`translate(${n.x},${n.y})`} tabIndex={onSelect ? 0 : undefined} role={onSelect ? "button" : undefined} aria-label={title}
               aria-pressed={onSelect ? selected === n.id : undefined}
-              className={`node ${tip ? "tip" : "ancestor"}${n.sampled ? "" : " unsampled"}${n.reconstruct ? " can" : ""}${selected === n.id ? " selected" : ""}`}
+              data-node={n.id} className={`node ${tip ? "tip" : "ancestor"}${n.sampled ? "" : " unsampled"}${n.reconstruct ? " can" : ""}${selected === n.id ? " selected" : ""}`}
               onClick={() => onSelect?.(n.id)} onKeyDown={act(n.id)} onPointerEnter={() => setHover(n.id)} onPointerLeave={() => setHover(null)}>
               <circle r={reach.get(n.id)} className="hit" />
               {n.folded ? <path d="M0,0L-8,-14H8Z" className="fold" /> : <circle r={tip ? 3 : 4.2} className="dot" />}

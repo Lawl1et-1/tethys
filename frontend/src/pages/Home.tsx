@@ -1,11 +1,12 @@
 import { Link, useNavigate } from "react-router-dom";
 import type { Status, TreeNode } from "../api";
 import { Tree } from "../components/Tree";
+import { Fetching } from "../components/ui";
 import { useGet } from "../hooks";
 
 export default function Home() {
   const go = useNavigate();
-  const { data: tree, error } = useGet<{ nodes: TreeNode[] }>("/api/tree");
+  const { data: tree, error, retry } = useGet<{ nodes: TreeNode[] }>("/api/tree");
   const { data: status } = useGet<Status>("/api/status");
   return (
     <div className="home">
@@ -23,7 +24,7 @@ export default function Home() {
             go(n.species ? `/lab?species=${encodeURIComponent(n.species)}` : `/explorer?node=${id}`);
           }} />}
         </div>
-        {error && <p className="state">{error}</p>}
+        {error && <Fetching error={error} retry={retry} what="the tree" />}
       </section>
     </div>
   );

@@ -50,4 +50,4 @@ Other trees considered:
 | AST | `MIT/ast-finetuned-audioset-10-10-0.4593` | 8 kHz |
 | BEATs-bio | Earth Species Project, through `avex` | 8 kHz |
 
-They are downloaded from Hugging Face on first use, under their own licences.
+They are downloaded from Hugging Face on first use, under their own licences. BEATs-bio was trained on this same archive, so its results are not independent evidence.

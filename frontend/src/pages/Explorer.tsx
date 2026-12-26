@@ -19,7 +19,7 @@ export default function Explorer() {
   const id = q.get("node");
   const node = id ? by.get(id) : undefined;
   useEffect(() => { if (node) ocean.set({ depth: depthOfAge(node.age) }); }, [node]);
-  const { data: sp } = useGet<SpeciesView>(node?.species && node.sampled ? `/api/species/${encodeURIComponent(node.species)}` : null);
+  const { data: sp, error: spe, retry: spr } = useGet<SpeciesView>(node?.species && node.sampled ? `/api/species/${encodeURIComponent(node.species)}` : null);
   if (!data) return <Fetching error={error} retry={retry} what="the evolutionary tree" />;
 
   const select = (n: string) => setQ({ node: n }, { replace: true });
@@ -50,11 +50,11 @@ export default function Explorer() {
           {!node && <p className="muted">Nothing selected. Solid points are ancestors the recordings can say something about.</p>}
           {node?.species && <>
             <h2>{node.common_name ?? node.species}</h2><p><em>{node.species}</em>, living species</p>
-            {node.sampled ? sp && status && <>
+            {node.sampled ? !sp || !status ? <Fetching error={spe} retry={spr} what="its recordings" /> : <>
               <p>{sp.recordings} recordings from {sp.tapes} tapes. Dominant frequency around {value(sp.scalars.dominant_hz.mean, "Hz")}.</p>
               <ProfileChart bands={status.bands} series={[{ label: "Average of its recordings", values: sp.profile, kind: "recorded" }]} />
               <Link className="button" to={`/lab?species=${encodeURIComponent(node.species)}`}>Listen to its recordings</Link>
-            </> : <p className="muted">No recordings of this species in the current dataset. It still shapes the tree but adds no sound.</p>}
+            </> : <p className="muted">No recordings of this species here. {node.used ? "Published or modern measurements of its calls are used for its ancestors." : "It still shapes the tree but adds no sound."}</p>}
             <label className="field"><span>Distance to another species</span>
               <select value={compare} onChange={(e) => setCompare(e.target.value)}><option value="">Choose…</option>{species.filter((s) => s.id !== node.id).map((s) => <option key={s.id} value={s.id}>{s.common_name ?? s.species}</option>)}</select></label>
             {other && <p>Lineages split {age(other.age)}, so {(other.age * 2).toFixed(1)} million years of separate evolution lie between them. <button className="text" onClick={() => select(other.id)}>Go to that ancestor</button></p>}

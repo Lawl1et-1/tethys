@@ -47,8 +47,7 @@ function MethodChart({ methods, ceiling }: { methods: Record<string, LooRow>; ce
   );
 }
 
-function Stored({ status }: { status: Status }) {
-  const { data, error, retry } = useGet<Experiments>("/api/experiments");
+function Stored({ status, data, error, retry }: { status: Status; data: Experiments | null; error: string | null; retry: () => void }) {
   const [scope, setScope] = useState("toothed/all");
   const [model, setModel] = useState("");
   if (!data) return <Fetching error={error} retry={retry} what="experiment results" />;
@@ -105,14 +104,14 @@ function Live({ status }: { status: Status }) {
 
 export default function Validation() {
   const { data: status, error, retry } = useGet<Status>("/api/status");
-  const { data: v3 } = useGet<Experiments>("/api/experiments");
+  const { data: v3, error: ve, retry: vr } = useGet<Experiments>("/api/experiments");
   if (!status) return <Fetching error={error} retry={retry} what="validation" />;
   return (
     <div className="page">
       <header className="page-head"><h1>Validation lab</h1><p>We cannot check an extinct voice. We can hide a living one, predict it from its relatives, and compare.</p></header>
       {v3?.v3 && <V3Results v={v3.v3} />}
       {v3?.v3?.final && <p className="wide muted">Below is the first version of this work: other sound measurements, all whales together, one large archive. It is kept so the two can be compared.</p>}
-      <Section title={v3?.v3?.final ? "First version: results over every species" : "Results over every species"}><Stored status={status} /></Section>
+      <Section title={v3?.v3?.final ? "First version: results over every species" : "Results over every species"}><Stored status={status} data={v3} error={ve} retry={vr} /></Section>
       <Section title={v3?.v3?.final ? "First version: run the test yourself" : "Run the test yourself"}><Live status={status} /></Section>
     </div>
   );

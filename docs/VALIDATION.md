@@ -49,7 +49,7 @@ Predicting a species from half of its own tapes gives 0.49.
 
 **Toothed whales.** No tree method can be told apart from the plain average, the nearest relative or the equipment control. The real tree still does better than shuffled trees, by a small margin (0.835 against 0.873, p = 0.03). So some signal exists, but it is too weak to make good predictions. For embeddings, the same test finds a signal with CLAP (p = 0.03) and BEATs-bio (p = 0.04) but not with AST (p = 0.15).
 
-The embeddings also disagree about equipment. In CLAP, similar equipment predicts a toothed whale better than the tree does (similarity 0.23 against 0.15). In BEATs-bio, which was trained on animal sounds, the order is reversed (0.10 against 0.16). All these similarities are low.
+The embeddings also disagree about equipment. In CLAP, similar equipment predicts a toothed whale better than the tree does (similarity 0.23 against 0.15). In BEATs-bio, which was trained on animal sounds, the order is reversed (0.10 against 0.16). BEATs-bio was trained on this same archive, so neither of its results is valid evidence. All these similarities are low.
 
 **Shared band.** Limiting toothed whales to frequencies all recorders captured does not favour the tree. The equipment control stays level with it.
 

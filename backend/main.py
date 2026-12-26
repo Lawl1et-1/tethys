@@ -24,8 +24,8 @@ async def life(_: FastAPI):
     if service.v3 and service.generation_status()["available"] and not os.environ.get("AV_NO_WORKER"):
         service.v3.worker  # noqa: B018
     yield
-    if service.v3 and "worker" in service.v3.__dict__:
-        service.v3.worker.close()
+    if service.v3:
+        service.v3.close()
 
 
 app = FastAPI(title="Ancestral Voice", version="0.3.0", lifespan=life)
@@ -43,7 +43,7 @@ def _unavailable(_: Request, e: Unavailable):
 
 @app.exception_handler(KeyError)
 def _missing(_: Request, e: KeyError):
-    return JSONResponse({"detail": str(e).strip("'\"")}, 404)
+    return JSONResponse({"detail": str(e.args[0]) if e.args else str(e)}, 404)
 
 
 class ReconstructRequest(BaseModel):
@@ -117,7 +117,7 @@ def start_reconstruct(r: ReconstructRequest):
 def start_generate(r: GenerateRequest):
     if why := service.generation_block(r.node):
         raise Unavailable(why)
-    return {"job": jobs.submit(service.generate, **r.model_dump())}
+    return {"job": jobs.submit(service.generate, sound=True, **r.model_dump())}
 
 
 @app.post("/api/validate", status_code=202)

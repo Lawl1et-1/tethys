@@ -32,9 +32,10 @@ class Jobs:
 
     def __init__(self, workers: int = 2):
         self.pool = ThreadPoolExecutor(workers)
+        self.sound = ThreadPoolExecutor(2)  # these only wait for the generator, and must not hold up the rest
         self.items: OrderedDict[str, dict[str, Any]] = OrderedDict()
 
-    def submit(self, fn: Callable, **kw) -> str:
+    def submit(self, fn: Callable, sound: bool = False, **kw) -> str:
         jid = uuid.uuid4().hex[:12]
         job = {"id": jid, "state": "queued", "stages": [], "result": None, "error": None, "started": time.time(), "seconds": None, "part": None, "cancel": False}
         self.items[jid] = job
@@ -42,6 +43,9 @@ class Jobs:
             self.items.popitem(last=False)
 
         def run():
+            if job["cancel"]:
+                job["state"] = "cancelled"
+                return
             job["state"], t0 = "running", time.time()
             try:
                 result = fn(**kw, progress=Progress(job))
@@ -49,7 +53,7 @@ class Jobs:
             except Cancelled:
                 final = "cancelled"
             except (Unavailable, ValueError, KeyError) as e:
-                job["error"], final = str(e).strip("'\""), "failed"
+                job["error"], final = str(e.args[0]) if e.args else str(e), "failed"
             except Exception as e:  # unexpected: visible to the user, traceback in the log
                 import logging
 
@@ -58,7 +62,7 @@ class Jobs:
             job["seconds"] = round(time.time() - t0, 2)
             job["state"] = final
 
-        self.pool.submit(run)
+        (self.sound if sound else self.pool).submit(run)
         return jid
 
     def cancel(self, jid: str):
