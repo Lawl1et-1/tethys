@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { STATIC } from "../api";
+import { say } from "../i18n";
 import type { Call, EmbeddingMap, Rec, RecView, SpeciesView, Status } from "../api";
 import { ProfileChart } from "../components/charts";
 import { Player, linearTicks } from "../components/sound";
@@ -24,8 +25,8 @@ function Recording({ rec, status }: { rec: Rec; status: Status }) {
       <Player key={rec.record_id} kind="recorded" img={data.spectrogram} waveform={data.waveform} duration={data.duration} ticks={linearTicks(data.fmax)} speeds={speeds} fileName={rec.record_id}
         src={(s) => (STATIC ? ready(rec.record_id, s, data.sample_rate) : `/api/recordings/${rec.record_id}/audio?speed=${s}`)} note={low ? "This animal calls near or below the edge of human hearing. Play it 10× faster to hear the pattern." : undefined} />
       <dl className="facts">
-        <div><dt>Archivist's note</dt><dd>{rec.note ?? "none"}</dd></div>
-        <div><dt>Place</dt><dd>{rec.location ?? "not recorded"}</dd></div>
+        <div><dt>Archivist's note</dt><dd lang="en">{rec.note ?? "none"}</dd></div>
+        <div><dt>Place</dt><dd lang={rec.location ? "en" : undefined}>{rec.location ?? "not recorded"}</dd></div>
         <div><dt>Date</dt><dd>{rec.date?.slice(0, 10) ?? "not recorded"}</dd></div>
         <div><dt>Sample rate</dt><dd>{value(data.sample_rate, "Hz")}, so nothing above {value(data.sample_rate / 2, "Hz")} exists in the file</dd></div>
         {(["dominant_hz", "low_hz", "high_hz", "tonality", "modulation_hz"] as const).map((k) => <div key={k}><dt>{status.features[k].label}</dt><dd>{value(data.scalars[k], status.features[k].unit)}</dd></div>)}
@@ -81,7 +82,7 @@ export default function Lab() {
   if (!status) return <Fetching error={error} retry={retry} what="the sound library" />;
   const rec = list?.find((r) => r.record_id === q.get("rec")) ?? list?.[0];
   const pick = (s: string, id: string) => { setCall("all"); setQ({ species: s, rec: id }); top.current?.scrollIntoView({ behavior: "smooth" }); };
-  const opts = status.per_species.map((s) => [s.species, `${s.common_name} (${s.recordings})`] as [string, string]).sort((a, b) => a[1].localeCompare(b[1]));
+  const opts = status.per_species.map((s) => [s.species, `${s.common_name} (${s.recordings})`] as [string, string]).sort((a, b) => say(a[1]).localeCompare(say(b[1])));
   const years = status.per_species.flatMap((s) => s.years ?? []);
   const m = model || status.models[0]?.key;
   return (

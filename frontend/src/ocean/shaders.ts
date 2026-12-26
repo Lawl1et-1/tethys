@@ -29,7 +29,7 @@ export const COMMON = /* glsl */ `
     c = mix(c, vec3(.026, .170, .430), smoothstep(.30, .85, e));
     float g = max(dot(d, uSun), 0.);
     c += vec3(.042, .175, .310) * (pow(g, 6.) * .28 + pow(g, 24.) * .70);
-    return c * mix(vec3(1.), vec3(.05, .10, .17), uDepth);
+    return c * mix(vec3(.86, .86, .96), vec3(.05, .10, .17), uDepth);
   }
   /** Sunlight left after focusing by the waves, at point p. 1 is the average. */
   float beam(vec3 p, float soft) {

@@ -14,7 +14,7 @@ export default function Home() {
         <h1>Ancestral Voice</h1>
         <p className="lead">Exploring the lost acoustic history of cetacean evolution.</p>
         <div className="actions"><Link className="button" to="/explorer">Explore the tree</Link><Link className="button quiet" to="/validation">See how well it works</Link></div>
-        {status && <p className="home-foot">{status.recordings.toLocaleString("en-GB")} real recordings of {status.species} living species, from the {status.source.name}.</p>}
+        <p className="home-foot">{status && <>{status.recordings.toLocaleString("en-GB")} real recordings of {status.species} living species, from the {status.source.name}.</>}</p>
       </section>
       <section className="home-tree">
         <p>Living whales sit at the surface. Each step down is further back in time. The voices below are estimates, never recordings.</p>

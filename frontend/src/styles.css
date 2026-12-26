@@ -19,7 +19,8 @@ ul, ol { padding: 0; list-style: none; }
 .skip { position: absolute; left: -999px; } .skip:focus { left: 1rem; top: 1rem; z-index: 9; background: var(--abyss); padding: .5rem 1rem; }
 
 nav { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 2rem; padding: .8rem clamp(1rem, 4vw, 3.5rem); background: rgb(4 10 18 / .82); border-bottom: 1px solid rgb(28 53 70 / .6); }
-nav div { display: flex; gap: clamp(.9rem, 2vw, 1.9rem); overflow-x: auto; scrollbar-width: none; }
+nav .pages { display: flex; gap: clamp(.8rem, 1.7vw, 1.9rem); overflow-x: auto; scrollbar-width: none; } nav .switches { display: flex; align-items: center; gap: 1.1rem; line-height: 1; }
+.lang { display: flex; border: 1px solid rgb(147 171 183 / .45); border-radius: 3px; overflow: hidden; } .lang button { padding: .22rem .5rem; font-size: .8rem; line-height: 1.3; color: var(--muted); transition: color .15s, background-color .15s; } .lang button + button { border-left: 1px solid rgb(147 171 183 / .45); } .lang button:hover { color: var(--text); } .lang button[aria-pressed=true] { background: rgb(98 207 205 / .2); color: var(--text); } body:has(.ocean.at-home) .lang button { color: #dbe8ee; }
 nav a { color: var(--muted); text-decoration: none; white-space: nowrap; padding: .35rem 0; font-size: .94rem; border-bottom: 1px solid transparent; transition: color .2s; }
 nav a:hover { color: var(--text); } nav a.active { color: var(--text); border-color: var(--live); }
 nav .brand { font-family: var(--serif); font-size: 1.15rem; color: var(--text); }
@@ -53,21 +54,21 @@ select:hover { border-color: var(--live-dim); }
 .results { transition: opacity .3s; } .results.dim { opacity: .45; }
 
 /* The living ocean sits behind every page. */
-.ocean { position: fixed; inset: 0; z-index: -1; background: linear-gradient(#1d74ad 0, #0c4596 32%, #04206a 64%, #010e40); } .ocean canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.8s ease; }
-.ocean.live canvas { opacity: 1; } .ocean.still { background: #04206a url(/ocean/still.webp) center / cover; }
+.ocean { position: fixed; inset: 0; z-index: -1; } .ocean canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.4s ease; }
+.ocean.live canvas { opacity: 1; } .ocean.still { background: url(/ocean/still.webp) center / cover; }
 @media (max-aspect-ratio: 1/1) { .ocean.still { background-image: url(/ocean/still-tall.webp); } }
 .ocean::after { content: ""; position: absolute; inset: 0; background: rgb(3 9 16 / .58); opacity: 0; transition: opacity 1.2s ease; } .ocean.at-page::after { opacity: 1; } .ocean.still.at-page::after { background: rgb(3 9 16 / .8); }
 /* A shadow under the title only, so it stays readable when a whale passes behind it. */
-.ocean::before { content: ""; position: absolute; inset: 0; z-index: 1; opacity: 0; transition: opacity 1.2s ease; background: radial-gradient(ellipse 62rem 34rem at 12% 100%, rgb(1 7 28 / .82), rgb(1 7 28 / .55) 45%, transparent 75%); } .ocean.at-home::before { opacity: 1; }
+.ocean::before { content: ""; position: absolute; inset: 0; z-index: 1; opacity: 0; transition: opacity 1.2s ease; background: radial-gradient(ellipse 58rem 30rem at 10% 54%, rgb(1 7 28 / .62), rgb(1 7 28 / .40) 45%, transparent 75%); } .ocean.at-home::before { opacity: 1; }
 body:has(.ocean.at-home) nav { background: linear-gradient(rgb(2 12 44 / .74), rgb(2 12 44 / .5)); border-color: transparent; } body:has(.ocean.at-home) nav a, body:has(.ocean.at-home) .ocean-switch { color: #dbe8ee; }
 .ocean-switch { display: flex; align-items: center; gap: .5rem; font-size: .875rem; color: var(--muted); white-space: nowrap; } .ocean-switch:hover { color: var(--text); }
 .ocean-switch i { width: 26px; height: 14px; border: 1px solid var(--muted); border-radius: 3px; position: relative; } .ocean-switch i::after { content: ""; position: absolute; inset: 2px auto 2px 2px; width: 9px; border-radius: 1px; background: var(--muted); transition: transform .15s ease-out; }
 .ocean-switch[aria-checked=true] i { border-color: var(--live); } .ocean-switch[aria-checked=true] i::after { background: var(--live); transform: translateX(11px); }
 
 /* Home: the scene first, then the tree one scroll down. */
-.hero { min-height: calc(100dvh - 54px); display: grid; gap: 1.1rem; align-content: end; justify-items: start; padding: 2rem clamp(1.2rem, 5vw, 4.5rem) clamp(2rem, 6vh, 4rem); }
+.hero { min-height: calc(100dvh - 54px); display: grid; gap: 1.1rem; align-content: center; justify-items: start; padding: 1.5rem clamp(1.2rem, 5vw, 4.5rem) clamp(1.5rem, 5vh, 3.5rem); }
 .hero h1 { font-size: clamp(3rem, 7vw, 6rem); line-height: .95; } .lead { font: 300 1.4rem/1.4 var(--serif); color: #cfe0e4; }
-.actions { display: flex; gap: 1.1rem; align-items: center; flex-wrap: wrap; margin: .6rem 0 1rem; } .home-foot { font-size: .875rem; color: #c3d5de; } .hero h1, .hero .lead, .home-foot { text-shadow: 0 1px 14px rgb(1 7 28 / .6); }
+.actions { display: flex; gap: 1.1rem; align-items: center; flex-wrap: wrap; margin: .6rem 0 1rem; } .home-foot { min-height: 3.2em; font-size: .875rem; color: #c3d5de; } .hero h1, .hero .lead, .home-foot { text-shadow: 0 1px 14px rgb(1 7 28 / .6); }
 .home-tree { padding: 4rem clamp(1.2rem, 5vw, 4.5rem) 5rem; display: grid; gap: 1.4rem; background: linear-gradient(transparent, rgb(3 9 16 / .72) 7rem); } .home-tree > p { font: 300 1.3rem/1.45 var(--serif); max-width: 52ch; }
 
 .column { background: linear-gradient(#0f3344 0, #0a2433 24%, #07141f 62%, #040a12); border-radius: 6px; }
@@ -122,7 +123,6 @@ table { border-collapse: collapse; width: 100%; font-size: .94rem; } th, td { te
   .split > *, .setup > * { min-width: 0; } .split, .setup, .two { grid-template-columns: minmax(0, 1fr); } .detail { position: static; max-height: none; }
   .interval { grid-template-columns: 1fr auto; gap: .2rem 1rem; } .interval .track { grid-column: 1 / -1; order: 3; } .interval .muted { order: 4; } .interval .conf { order: 5; text-align: right; }
 }
-@media (max-width: 840px) { nav { flex-direction: column; align-items: stretch; gap: .2rem; position: static; } nav div { flex-wrap: wrap; gap: 0 1.2rem; } }
 html { scroll-padding-top: 5rem; }
 @media (max-width: 640px) {
   .methods > div { grid-template-columns: 1fr 3rem; } .methods .track { grid-column: 1 / -1; order: 3; } .kinds div { grid-template-columns: 1fr; }
@@ -138,3 +138,4 @@ html { scroll-padding-top: 5rem; }
 .links { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .55rem; overflow-wrap: anywhere; } .page > * { min-width: 0; } .archive-note { min-width: 16rem; max-width: 34rem; font-size: .88rem; overflow-wrap: anywhere; }
 input[type="search"] { font: inherit; font-size: .95rem; color: var(--text); background: var(--abyss); border: 1px solid var(--line); border-radius: 3px; padding: .5rem .7rem; min-width: 0; }
 .links .muted { white-space: normal; }
+@media (max-width: 840px) { nav { flex-direction: column; align-items: stretch; gap: .2rem; position: static; } nav .pages { flex-wrap: wrap; gap: 0 1.2rem; } nav .switches { position: absolute; top: .8rem; right: clamp(1rem, 4vw, 3.5rem); } nav { position: relative; } .hero { min-height: calc(100dvh - 9rem); } }

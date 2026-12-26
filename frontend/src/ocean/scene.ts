@@ -43,7 +43,7 @@ const BACK_F = /* glsl */ `
       vec3 sky = vec3(.34, .68, .95) * (.55 + .5 * smoothstep(.0, .9, r.y)) + vec3(1., .97, .86) * (pow(s, 9.) * .9 + pow(s, 90.) * 6. + pow(s, 700.) * 26.);
       vec3 m = water(reflect(d, n)) * 1.15 + vec3(.003, .024, .070) * smoothstep(.02, .30, length(w.yz));
       float fres = pow(1. - clamp(c, 0., 1.), 5.);
-      vec3 surf = mix(m, sky, open * (1. - fres * .85)); vec3 T = exp(-BETA * t * vec3(.62, .80, .85)); surf *= mix(vec3(1.), vec3(.05, .12, .2), uDepth);
+      vec3 surf = mix(m, sky, open * (1. - fres * .85)); vec3 T = exp(-BETA * t * vec3(.62, .80, .85)); surf *= mix(vec3(.78, .82, .88), vec3(.05, .12, .2), uDepth);
       col = mix(col, surf + col * .35, T * smoothstep(.015, .16, d.y));
     }
     gl_FragColor = vec4(col, 46.);                                                            // alpha carries distance, for the light shafts
@@ -73,8 +73,8 @@ const FINAL_F = /* glsl */ `
   void main() {
     vec3 c = texture2D(uImage, vUv).rgb; float s = 0., w = 0.;
     for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { float k = exp(-float(x * x + y * y) * .62); s += texture2D(uShaft, vUv + vec2(x, y) * 1.5 * uTexel).r * k; w += k; }
-    c += vec3(.075, .240, .380) * (s / w) * .150 * mix(1., .12, uDepth);
-    c *= 1.22; c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14);                       // film curve
+    c += vec3(.075, .240, .380) * (s / w) * .112 * mix(1., .12, uDepth);
+    c *= 1.10; c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14);                       // film curve
     vec2 q = vUv - .5; c *= 1. - dot(q, q) * .42; c *= uDim;
     c = mix(c * 12.92, 1.055 * pow(max(c, vec3(0.)), vec3(1. / 2.4)) - .055, step(.0031308, c));
     vec2 f = gl_FragCoord.xy + 17. * mod(uFrame, 61.); vec3 r = vec3(ign(f), ign(f + 47.3), ign(f + 91.7)) + vec3(ign(f + 13.1), ign(f + 71.9), ign(f + 29.5)) - 1.;
@@ -153,7 +153,13 @@ export class OceanScene {
     const o = new Points(g, m); o.frustumCulled = false; this.snow.push(o); this.count.push(n); this.scene.add(o);
   }
 
-  /** Fetch the whale, prepare everything on the graphics card, then start. */
+  /** The water needs no files, so it starts at once. */
+  async start() {
+    this.school.mesh.visible = false; const s = new Scene(); s.add(this.quads.waves, this.quads.shaft, this.quads.final, this.sheet);
+    await Promise.all([this.r.compileAsync(s, this.flat), this.r.compileAsync(this.scene, this.cam)]); if (this.stopped) return;
+    this.draw(); if (!this.still) this.wake();
+  }
+  /** Then the animals: the whale first, the fish and the orcas after her. Each swims in from outside the picture. */
   async load() {
     const get = async (f: string) => { const b = await (await fetch(this.files + f)).blob(), t = new Texture(await createImageBitmap(b, { colorSpaceConversion: "none", premultiplyAlpha: "none" })); t.flipY = false; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.anisotropy = 8; t.colorSpace = f.includes("color") ? SRGBColorSpace : NoColorSpace; t.needsUpdate = true; return t; };
     const [gltf, color, normal, orm] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(this.files + "whale.glb"), get("whale-color.webp"), get("whale-normal.webp"), get("whale-orm.webp")]);
@@ -161,11 +167,12 @@ export class OceanScene {
     let mesh: Mesh | undefined; gltf.scene.updateMatrixWorld(true); gltf.scene.traverse((o) => { if ((o as Mesh).isMesh) mesh = o as Mesh; });
     const g = prepare(mesh!), look = maps(color, normal, orm, this.skin.texture);
     for (const t of [color, normal, orm]) { this.r.initTexture(t); await new Promise((ok) => setTimeout(ok, 30)); if (this.stopped) return; }
-    this.mother = new Whale(g, look, this.u, 13.5, 5.4); this.calf = new Whale(g, look, this.u, 5.6, 3.4); this.scene.add(this.mother.mesh, this.calf.mesh);
-    this.mother.mesh.visible = this.calf.mesh.visible = this.school.mesh.visible = true; await this.r.compileAsync(this.scene, this.cam); if (this.stopped) return;
-    this.begin(this.director.next(0, 0, "medium", 0.2), 0); const p = this.pass!; p.start = this.clock - p.enter - (p.leave - p.enter) * (this.still ? 0.42 : 0.22);
-    this.place(0); this.draw(); this.wake();
-    if (!this.still) await this.orca(get);
+    this.mother = new Whale(g, look, this.u, 13.5, 5.4); this.calf = new Whale(g, look, this.u, 5.6, 3.4); const herd = new Scene(); herd.add(this.mother.mesh, this.calf.mesh);
+    await this.r.compileAsync(herd, this.cam); if (this.stopped) return; this.mother.mesh.visible = this.calf.mesh.visible = false; this.scene.add(this.mother.mesh, this.calf.mesh);
+    if (this.want.scene === "home") this.words(); this.begin(this.director.next(this.clock, 0.4, "medium"), 0);
+    if (this.still) { const p = this.pass!; p.start = this.clock - p.enter - (p.leave - p.enter) * 0.5; this.place(0); this.draw(); this.wake(); return; }
+    await this.orca(get); if (this.stopped) return;
+    this.school.mesh.visible = true; await this.r.compileAsync(this.scene, this.cam);
   }
   /** The pod comes later, so its files never delay the first picture. */
   private async orca(get: (f: string) => Promise<Texture>) {
@@ -207,9 +214,9 @@ export class OceanScene {
 
   /** Measure where the words of the page are, so the fish can stay out of them. */
   private words() {
-    let x = 0, y = innerHeight, n = 0; const r = document.createRange();
-    document.querySelectorAll("[data-clear] > *").forEach((e) => { r.selectNodeContents(e); const b = r.getBoundingClientRect(); if (b.width) { x = Math.max(x, b.right); y = Math.min(y, b.top); n++; } });
-    const nav = document.querySelector("nav")?.getBoundingClientRect().bottom ?? 0; if (n) { const box = [((x + 14) / innerWidth) * 2 - 1, 1 - ((y - 10) / innerHeight) * 2, 1 - ((nav + 4) / innerHeight) * 2] as const; this.school.clear(...box); this.director.clear(...box); } return n > 0;
+    let x = 0, y = innerHeight, z = 0, n = 0; const r = document.createRange();
+    document.querySelectorAll("[data-clear] > *").forEach((e) => { r.selectNodeContents(e); const b = r.getBoundingClientRect(); if (b.width) { x = Math.max(x, b.right); y = Math.min(y, b.top); z = Math.max(z, b.bottom); n++; } });
+    const nav = document.querySelector("nav")?.getBoundingClientRect().bottom ?? 0; if (n) { const box = [((x + 14) / innerWidth) * 2 - 1, 1 - ((y - 10) / innerHeight) * 2, 1 - ((nav + 4) / innerHeight) * 2] as const; this.school.clear(...box); this.director.clear(...box, 1 - ((z + 10) / innerHeight) * 2); } return n > 0;
   }
   private scan = 0; private open = false;
 

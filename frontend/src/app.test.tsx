@@ -7,6 +7,7 @@ import { depth } from "./components/charts";
 import { layout } from "./components/Tree";
 import { ramp } from "./components/sound";
 import { hz, value } from "./format";
+import { lang, say } from "./i18n";
 import Ancestors from "./pages/Ancestors";
 import { verdict } from "./pages/Validation";
 
@@ -66,4 +67,18 @@ test("reconstruct sends a real request and shows the server's own error", async 
   await userEvent.click(await screen.findByRole("button", { name: "Reconstruct" }));
   await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Too little evidence."));
   expect(posted).toEqual([{ node: "r", method: "pagel", call: "whistle", model: "clap" }]);
+});
+
+test("French: sentences, numbers and lists are translated, unknown text stays", () => {
+  const { unmount } = render(<p>Lived about {"12.5 million years ago"}. {3} of its {1261} living descendants have recordings here.</p>);
+  expect(screen.getByText(/Lived about 12.5/)).toBeTruthy(); unmount();
+  lang.set("fr");
+  try {
+    render(<><p>Lived about {"12.5 million years ago"}. {3} of its {7} living descendants have recordings here.</p><p>This page does not exist. <a href="/">Back to the surface</a></p><dd lang="en">Whistles</dd></>);
+    expect(screen.getByText("A vécu il y a 12,5 millions d'années environ. 3 de ses 7 descendants vivants ont des enregistrements ici.")).toBeTruthy();
+    expect(screen.getByText("Retour à la surface").parentElement!.textContent).toBe("Cette page n'existe pas. Retour à la surface");
+    expect(screen.getByText("Whistles")).toBeTruthy(); // the archivists' own words are kept
+    expect(say("1,261")).toBe("1\u202f261"); expect(say("0.35")).toBe("0,35");
+    expect(say("Killer whale, Narwhal")).toBe("Orque, Narval"); expect(say("AA1A moan.")).toBe("AA1A moan.");
+  } finally { lang.set("en"); }
 });

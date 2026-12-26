@@ -22,25 +22,28 @@ export default function Ocean() {
   const [mode, setMode] = useState<"wait" | "live" | "still">("wait");
   useEffect(() => { ocean.set(home ? { scene: "home", depth: 0 } : { scene: "page", depth: 0.25 }); }, [home, pathname]);
   useEffect(() => { scene.current?.set(s); }, [s]);
+  // The still picture behind the canvas lives in index.html, so it shows before any script runs.
+  useEffect(() => { document.documentElement.dataset.ocean = s.on ? (home ? "home" : "page") : "off"; }, [s.on, home]);
   useEffect(() => {
     if (!s.on) { setMode("wait"); return; }
     if (import.meta.env.MODE === "test") return;
     if (picture()) { setMode("still"); return; }
     let gone = false;
     const quiet = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // The page comes first. Three.js and the whale are fetched when the browser is idle.
     const start = async () => {
       try {
         const { OceanScene } = await import("./scene");
         if (gone || !ref.current) return;
         const o = (scene.current = new OceanScene(ref.current, ocean.get(), quiet));
         (window as unknown as { __ocean?: OceanScene }).__ocean = o;
+        if (!quiet) { await o.start(); if (gone) return; setMode("live"); }
         await o.load();
         if (!gone) setMode("live");
       } catch { if (!gone) setMode("still"); }
     };
-    const idle = "requestIdleCallback" in window ? requestIdleCallback(start, { timeout: 1500 }) : setTimeout(start, 300);
-    return () => { gone = true; if ("cancelIdleCallback" in window) cancelIdleCallback(idle as number); else clearTimeout(idle); scene.current?.dispose(); scene.current = null; };
+    // One frame later, so the words are on screen first.
+    const soon = requestAnimationFrame(() => { void start(); });
+    return () => { gone = true; cancelAnimationFrame(soon); scene.current?.dispose(); scene.current = null; };
   }, [s.on]);
   return (
     <div className={`ocean ${mode} ${home ? "at-home" : "at-page"}`} aria-hidden="true">

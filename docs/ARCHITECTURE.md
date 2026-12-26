@@ -90,3 +90,15 @@ everything ----------------------------------------------------------> ancestors
 - **Embedding model:** add a class with `key`, `label`, `sample_rate` and `embed` to `audio_embeddings/models.py`.
 - **Reconstruction method:** add it to `METHODS` in `reconstruction/methods.py`. Validation includes it automatically.
 - **Tree:** `scripts/build_tree.py <file>` accepts Newick.
+
+## Languages
+
+The pages are written in English. French lives in one file, `frontend/src/i18n/fr.txt`, one sentence per line. The JSX runtime in `frontend/src/i18n/jsx` looks up every visible text as it is drawn, so pages need no special code. A text without a French line stays in English and is listed in `window.__untranslated`. Anything marked `lang="en"`, such as the archivists' notes and places, is never translated. The choice is kept in the browser.
+
+## How the ocean appears
+
+1. `index.html` shows a still picture of the first frame, before any script runs. A tiny version of it is inside the page itself.
+2. The live water starts from that same frame and fades in over it. It needs no files besides its code.
+3. The whale's files load, and she swims in from outside the picture. The orcas load after her, then the fish.
+
+If the look of the water changes, record `first.webp`, `first-tall.webp`, `still.webp` and `still-tall.webp` again. On Home, many paths are tried for each animal, and the first one that hides no word is taken.

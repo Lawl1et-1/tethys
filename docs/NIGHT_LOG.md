@@ -63,3 +63,15 @@ Three to five orcas now pass on Home, in turn with the humpback: always a grown 
 | Frames a second, Intel UHD, before and now | 55.7 and 56.7 at 1009x768; 51.5 and 51.6 at 1920x1080 |
 
 "Before" is a humpback pass without orcas in the code. The files add 0.4 MB and load after the first picture. With reduced motion the page keeps its still picture of the humpback.
+
+## French, instant ocean, softer light
+
+| Check | Before | Now |
+| --- | --- | --- |
+| Live ocean visible, 20 Mbit/s | 5.3 s | 2.1 s, over a still picture shown at once |
+| Live ocean visible, 4 Mbit/s | 15.2 s | 3.1 s, over a still picture shown at once |
+| Whale surface texture | 3.6 MB | 0.75 MB (half the size in pixels) |
+| Brightness of Home, same moment | 1 | 0.81 |
+| Frames a second at 1920x1080, GTX 1660 Ti / Intel UHD | 60 / 48 | 60 / 52 |
+
+Animals against the words, 24 passes of each of 5 kinds per window size: 0 of 600 touched a word at 1009x768, 1280x640, 1366x768, 1440x860 and 1920x1080. In a tall 820x1100 window, 9 of 120 touched the title or subtitle.

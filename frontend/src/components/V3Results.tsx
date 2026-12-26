@@ -34,7 +34,7 @@ export default function V3Results({ v }: { v: V3 }) {
         <p className="wide">{t.species.length} species of toothed whales were hidden one at a time and predicted from the others. The answers came from tapes locked away before any model was fitted. The test ran once and nothing was adjusted afterwards.</p>
         <Ladder rows={order.map((k) => [k, e[k]])} ceiling={t.ceiling} />
         <p className="muted small">Average error in units of the normal spread between species. Lower is better. The upright mark ({f2(t.ceiling)}) is the error that would remain with a perfect model, because each species has only a few test tapes.</p>
-        <div className="scroll-x"><table><thead><tr><th>Comparison</th><th>Difference in error</th><th>95% interval</th><th>Species</th></tr></thead><tbody>
+        <div className="scroll-x"><table><thead><tr><th>Comparison</th><th>Difference in error</th><th>95% interval</th><th>Number of species</th></tr></thead><tbody>
           {([...(same ? [] : [[`${NAMES[t.winner]} against the old method`, d], [`${NAMES[t.winner]} against the group mean`, t.winner_minus_mean]]), ["Old method against the group mean", t.old_minus_mean], ["Tree against recorder only", t.tree_minus_equipment], ["Tree and recorder against recorder only", t.both_minus_equipment]] as [string, Paired][]).map(([l, p]) => <tr key={l}><th>{l}</th><td className="num">{signed(p.diff)}</td><td className="num">{range(p)}</td><td className="num">{p.n}</td></tr>)}
         </tbody></table></div>
         <p className="muted small">A negative difference favours the first method. An interval that contains zero means the test cannot tell them apart. The rows with a recorder use the tree model with tape noise and 150 trees.</p>
