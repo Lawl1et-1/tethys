@@ -25,7 +25,7 @@
       (function (d) {
         var on = true;
         try { on = localStorage.getItem("ancestral-voice-ocean") !== "off"; if (localStorage.getItem("ancestral-voice-language") === "fr") d.lang = "fr"; } catch (e) {}
-        d.dataset.ocean = !on ? "off" : /^\/(ancestral-voice\/?)?(index\.html)?$/.test(location.pathname) ? "home" : "page";
+        d.dataset.ocean = !on ? "off" : /^\/(tethys\/?)?(index\.html)?$/.test(location.pathname) ? "home" : "page";
         // Computers draw the ocean live: fetch its code together with the page.
         if (on && window.__scene && innerWidth > 720) { var l = document.createElement("link"); l.rel = "modulepreload"; l.href = window.__scene; document.head.appendChild(l); }
       })(document.documentElement);

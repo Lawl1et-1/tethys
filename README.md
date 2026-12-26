@@ -1,6 +1,6 @@
 # Tethys
 
-**[Open the website](https://lawl1et-1.github.io/ancestral-voice/)**: everything works in the browser, with nothing to install. It has the tree, every recording, the ancestor estimates, the generated voices, the validation and all documents. The website has no server, so its voices were made in advance: six random draws for each ancestor, sound and method. The app on your own computer makes new ones.
+**[Open the website](https://lawl1et-1.github.io/tethys/)**: everything works in the browser, with nothing to install. It has the tree, every recording, the ancestor estimates, the generated voices, the validation and all documents. The website has no server, so its voices were made in advance: six random draws for each ancestor, sound and method. The app on your own computer makes new ones.
 
 Exploring the lost acoustic history of cetacean evolution.
 
@@ -55,7 +55,7 @@ Python, PyTorch, Transformers, FastAPI, Pydantic, React, TypeScript, Vite. Built
 
 ## Data
 
-Sounds come from the Watkins Marine Mammal Sound Database (Woods Hole Oceanographic Institution). The tree is from Steeman et al. 2009. The recordings are published with this project: small copies on the website, the original files in the [release](https://github.com/Lawl1et-1/ancestral-voice/releases/tag/files). `python scripts/get_files.py` puts the originals back in place. See [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) for sources and terms.
+Sounds come from the Watkins Marine Mammal Sound Database (Woods Hole Oceanographic Institution). The tree is from Steeman et al. 2009. The recordings are published with this project: small copies on the website, the original files in the [release](https://github.com/Lawl1et-1/tethys/releases/tag/files). `python scripts/get_files.py` puts the originals back in place. See [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) for sources and terms.
 
 ## Install
 

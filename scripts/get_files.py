@@ -11,7 +11,7 @@ import zipfile
 from pathlib import Path
 
 R = Path(__file__).resolve().parents[1]
-URL = "https://github.com/Lawl1et-1/ancestral-voice/releases/download/files/"
+URL = "https://github.com/Lawl1et-1/tethys/releases/download/files/"
 
 
 def main(start=""):

@@ -26,7 +26,7 @@ sys.path.insert(0, str(R / "src"))
 from ancestral.preprocessing.audio import load, resample  # noqa: E402
 
 APP, WORK, DRAWS = "http://localhost:8017", Path(os.environ.get("AV_SITE", R.parent / "av-site")), 6
-REPO = "https://github.com/Lawl1et-1/ancestral-voice"
+REPO = "https://github.com/Lawl1et-1/tethys"
 MODERN = {"bottlenose_dolphin_Azores": ("Tursiops truncatus", "Bottlenose dolphin", "Azores"), "bottlenose_dolphin_Eastern_Mediterranean": ("Tursiops truncatus", "Bottlenose dolphin", "Eastern Mediterranean"),
           "common_dolphin_Eastern_Mediterranean": ("Delphinus delphis", "Common dolphin", "Eastern Mediterranean"), "rissos_dolphin_Azores": ("Grampus griseus", "Risso's dolphin", "Azores")}  # fmt: skip
 
@@ -154,7 +154,7 @@ def site():
     save("archive", archive())
     out = WORK / "out"
     env = {**os.environ, "VITE_STATIC": "1"}
-    subprocess.run(["npx", "vite", "build", "--base=/ancestral-voice/", f"--outDir={out}", "--emptyOutDir"], cwd=R / "frontend", env=env, check=True, shell=os.name == "nt")
+    subprocess.run(["npx", "vite", "build", "--base=/tethys/", f"--outDir={out}", "--emptyOutDir"], cwd=R / "frontend", env=env, check=True, shell=os.name == "nt")
     for d in ("audio", "data"):
         shutil.copytree(WORK / d, out / d, copy_function=os.link)
     shutil.copytree(R / "docs/media", out / "media")
