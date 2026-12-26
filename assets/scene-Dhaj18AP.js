@@ -4594,7 +4594,7 @@ return r; }`,ax=`
     vec3 c = texture2D(uImage, vUv).rgb; float s = 0., w = 0.;
     for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { float k = exp(-float(x * x + y * y) * .62); s += texture2D(uShaft, vUv + vec2(x, y) * 1.5 * uTexel).r * k; w += k; }
     c += vec3(.075, .240, .380) * (s / w) * .112 * mix(1., .12, uDepth);
-    c *= 1.10; c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14);                       // film curve
+    c *= mix(1.10, .93, clamp(uDim * 2. - 1., 0., 1.)); c = c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14);                       // film curve
     vec2 q = vUv - .5; c *= 1. - dot(q, q) * .42; c *= uDim;
     c = mix(c * 12.92, 1.055 * pow(max(c, vec3(0.)), vec3(1. / 2.4)) - .055, step(.0031308, c));
     vec2 f = gl_FragCoord.xy + 17. * mod(uFrame, 61.); vec3 r = vec3(ign(f), ign(f + 47.3), ign(f + 91.7)) + vec3(ign(f + 13.1), ign(f + 71.9), ign(f + 29.5)) - 1.;
