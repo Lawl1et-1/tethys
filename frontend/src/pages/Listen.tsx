@@ -30,7 +30,7 @@ export default function Listen() {
   if (!tree || !status) return <Fetching error={error} retry={retry} what="generative listening" />;
   if (!status.generation.available || !node) return <div className="page"><header className="page-head"><h1>Generative listening</h1></header><p className="state">{status.generation.reason ?? "No suitable ancestor has enough evidence."} Reconstructed features and profiles still work in the Ancestral lab.</p></div>;
   const call = q.get("call") === "pulsed" ? "pulsed" : "whistle";
-  const v3 = status.ancestor_version === 3, meta = v3 ? status.traits! : status.features, chosen = method || methodOptions(status, true)[v3 ? 0 : 1]?.[0];
+  const v3 = status.ancestor_version === 3, meta = v3 ? status.traits! : status.features, chosen = method || (v3 ? methodOptions(status, true)[0]?.[0] : "pagel");
   const go = (s: number) => { setSeed(s); setTake(0); start({ node: node.id, method: chosen, call, seed: s }); };
   return (
     <div className="page">

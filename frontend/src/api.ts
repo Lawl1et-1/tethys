@@ -108,7 +108,9 @@ export async function run<T>(url: string, body: unknown, onStage: (j: Job<T>) =>
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal,
   });
   // Leaving the page or pressing Cancel stops the work on the server too.
-  signal.addEventListener("abort", () => { void fetch(`/api/jobs/${job}/cancel`, { method: "POST", keepalive: true }).catch(() => undefined); }, { once: true });
+  const stop = () => { void fetch(`/api/jobs/${job}/cancel`, { method: "POST", keepalive: true }).catch(() => undefined); };
+  signal.addEventListener("abort", stop, { once: true });
+  try {
   for (;;) {
     const j = await request<Job<T>>(`/api/jobs/${job}`, { signal });
     if (signal.aborted) throw new DOMException("aborted", "AbortError");
@@ -118,4 +120,5 @@ export async function run<T>(url: string, body: unknown, onStage: (j: Job<T>) =>
     if (j.state === "failed") throw new ApiError(j.error ?? "The job failed.");
     await new Promise((r) => setTimeout(r, 120));
   }
+  } finally { signal.removeEventListener("abort", stop); }
 }

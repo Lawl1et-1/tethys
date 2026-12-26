@@ -71,8 +71,8 @@ def envelope(x: np.ndarray, n: int = 600) -> list[float]:
 
 
 class Service:
-    def __init__(self):
-        self.cfg = load_config()
+    def __init__(self, cfg: dict | None = None):
+        self.cfg = cfg or load_config()
         self.tree = Phylogeny.from_json(ROOT / self.cfg["reconstruction"]["tree"])
         self.tree_meta = json.loads((ROOT / self.cfg["reconstruction"]["tree"]).read_text("utf8"))["meta"]
         self._voice_lock = threading.Lock()

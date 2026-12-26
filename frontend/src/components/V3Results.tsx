@@ -25,20 +25,23 @@ export default function V3Results({ v }: { v: V3 }) {
   const { final: t, selection: s, generator: g, setup } = v;
   if (!t) return null;
   const same = t.winner === "old", won = t.used_in_app !== "old", d = t.winner_minus_old, e = t.mae;
+  const unseen = Object.entries(e).filter(([k]) => ["b", "b_trees", "b_trees_size", "average", "full"].includes(k) && k !== t.winner).sort((a, b) => a[1] - b[1])[0];
   const order = ["mean", "equipment", "old", ...(same ? [] : [t.winner]), "tree_equipment"].filter((k) => e[k] != null);
   return (
     <>
       <Section title="The final test">
-        <p className="lead">{same ? "The old method was itself the best candidate, so there was no new model to test." : won ? `The new model beat the old method on tapes that nobody had used before. It is the one in use.` : `The new model did not beat the old method clearly enough. The old method stays in use, on better data.`}</p>
+        <p className="lead">{same ? "No new model beat the old method, so the goal of 10% less error was missed. The old method stays in use, on better data, and it does predict voices it has never heard." : won ? `The new model beat the old method on tapes that nobody had used before. It is the one in use.` : `The new model did not beat the old method clearly enough. The old method stays in use, on better data.`}</p>
         <p className="wide">{t.species.length} species of toothed whales were hidden one at a time and predicted from the others. The answers came from tapes locked away before any model was fitted. The test ran once and nothing was adjusted afterwards.</p>
         <Ladder rows={order.map((k) => [k, e[k]])} ceiling={t.ceiling} />
         <p className="muted small">Average error in units of the normal spread between species. Lower is better. The upright mark ({f2(t.ceiling)}) is the error that would remain with a perfect model, because each species has only a few test tapes.</p>
         <div className="scroll-x"><table><thead><tr><th>Comparison</th><th>Difference in error</th><th>95% interval</th><th>Species</th></tr></thead><tbody>
           {([...(same ? [] : [[`${NAMES[t.winner]} against the old method`, d], [`${NAMES[t.winner]} against the group mean`, t.winner_minus_mean]]), ["Old method against the group mean", t.old_minus_mean], ["Tree against recorder only", t.tree_minus_equipment], ["Tree and recorder against recorder only", t.both_minus_equipment]] as [string, Paired][]).map(([l, p]) => <tr key={l}><th>{l}</th><td className="num">{signed(p.diff)}</td><td className="num">{range(p)}</td><td className="num">{p.n}</td></tr>)}
         </tbody></table></div>
-        <p className="muted small">A negative difference favours the first method. An interval that contains zero means the test cannot tell them apart.</p>
+        <p className="muted small">A negative difference favours the first method. An interval that contains zero means the test cannot tell them apart. The rows with a recorder use the tree model with tape noise and 150 trees.</p>
         <ul className="verdict">
           {!same && <li>The goal was at least 10% less error, with the whole interval below zero. The error changed by {t.gain_percent > 0 ? "−" : "+"}{Math.abs(t.gain_percent).toFixed(1)}%. {t.goal_met ? "The goal was met." : "The goal was missed."}</li>}
+          <li>Whistles are predicted far better than pulsed calls: error {f2(t.by_kind.whistle.old)} against {f2(t.by_kind.whistle.mean)} for the group mean, and {f2(t.by_kind.pulsed.old)} against {f2(t.by_kind.pulsed.mean)} for pulsed calls. Treat pulsed ancestors as rough guesses.</li>
+          {unseen && unseen[1] < e.old && <li>One model that had not been selected scored {f2(unseen[1])} here: {NAMES[unseen[0]].toLowerCase()}. It is not used. Choosing it now would mean picking a winner after seeing the answers. A fair test would need new recordings.</li>}
           <li>Of the improvement that was possible over the group mean, {Object.entries(t.share_of_reachable_gain).map(([k, q]) => `the ${NAMES[k].toLowerCase()} reached ${pc(q)}`).join(" and ")}.</li>
           <li>Shuffling species within their groups {t.permutation.n.toLocaleString("en-GB")} times gives an error of {f2(t.permutation.shuffled_mean)}, against {f2(t.permutation.real)} for the real tree (p = {t.permutation.p.toFixed(3)}). {t.permutation.p < 0.05 ? "Close relatives do carry extra information." : "So there is no sign that the fine branches of the tree help beyond the broad groups."}</li>
           <li>The 80% intervals held the true value {Object.entries(t.coverage).map(([k, c]) => `${pc(c["80"].covered)} of the time for the ${NAMES[k].toLowerCase()}`).join(" and ")}.</li>

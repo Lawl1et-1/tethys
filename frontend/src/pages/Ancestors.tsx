@@ -25,7 +25,7 @@ export default function Ancestors() {
   if (!tree || !status) return <Fetching error={error} retry={retry} what="the ancestral lab" />;
   if (!node) return <p className="state">No ancestor can be reconstructed yet. More species need recordings.</p>;
   const m = model || status.models[0]?.key, v3 = status.ancestor_version === 3, meta = v3 ? status.traits! : status.features;
-  const chosen = method || methodOptions(status)[v3 ? 0 : 1]?.[0];
+  const chosen = method || (v3 ? methodOptions(status)[0]?.[0] : "pagel");
   const calls = tree.nodes.find((n) => n.id === node)?.calls ?? [];
   const asked = calls.includes(call) ? call : calls[0];
   const go = () => { if (r) setPrevious(r); start({ node, method: chosen, call: asked, model: m }); };

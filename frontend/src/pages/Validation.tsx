@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Call, Experiments, LooRow, Status, Validation as Result } from "../api";
 import { ProfileChart } from "../components/charts";
+import V3Results from "../components/V3Results";
 import { CALLS, Fetching, JobProgress, Section, Select } from "../components/ui";
 import { short, value } from "../format";
 import { useGet, useJob } from "../hooks";
@@ -104,12 +105,15 @@ function Live({ status }: { status: Status }) {
 
 export default function Validation() {
   const { data: status, error, retry } = useGet<Status>("/api/status");
+  const { data: v3 } = useGet<Experiments>("/api/experiments");
   if (!status) return <Fetching error={error} retry={retry} what="validation" />;
   return (
     <div className="page">
       <header className="page-head"><h1>Validation lab</h1><p>We cannot check an extinct voice. We can hide a living one, predict it from its relatives, and compare.</p></header>
-      <Section title="Results over every species"><Stored status={status} /></Section>
-      <Section title="Run the test yourself"><Live status={status} /></Section>
+      {v3?.v3 && <V3Results v={v3.v3} />}
+      {v3?.v3?.final && <p className="wide muted">Below is the first version of this work: other sound measurements, all whales together, one large archive. It is kept so the two can be compared.</p>}
+      <Section title={v3?.v3?.final ? "First version: results over every species" : "Results over every species"}><Stored status={status} /></Section>
+      <Section title={v3?.v3?.final ? "First version: run the test yourself" : "Run the test yourself"}><Live status={status} /></Section>
     </div>
   );
 }

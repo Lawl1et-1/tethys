@@ -47,7 +47,11 @@ def test_recordings_filter_audio_and_view(api):
 
 
 @pytest.mark.parametrize("method", ["brownian", "pagel", "ou", "weighted", "nearest", "global"])
-def test_reconstruct(api, delphinidae, method):
+def test_reconstruct_version_1(api, delphinidae, method, monkeypatch):
+    """The first version stays one config switch away, so it stays tested."""
+    from backend import main
+
+    monkeypatch.setattr(main.service, "v3", None)
     j = finish(api, api.post("/api/reconstruct", json={"node": delphinidae, "method": method}))
     assert j["state"] == "done", j["error"]
     f = j["result"]["features"]["dominant_hz"]
