@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 R = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(R / "src"))
+sys.path[:0] = [str(R / "src"), str(R / "scripts")]
 from ancestral.v3 import data as D  # noqa: E402
 from ancestral.v3.bayes import fit  # noqa: E402
 from ancestral.v3.models import equipment, group_mean, simple  # noqa: E402
@@ -24,9 +24,14 @@ SETUP = R / "results/v3/setup.json"
 
 
 def shared_tapes() -> dict[str, set]:
-    """species -> tapes that also hold another species."""
-    c = pd.read_parquet(R / "data/metadata/catalog.parquet")
-    g = c[c.species.notna()].groupby("session").species.unique()
+    """species -> tapes and recording days that also hold another species, over everything ever listed."""
+    from v3_contours import clips
+    from v3_download import RENAME
+
+    m = R / "data/metadata"
+    T = [pd.read_parquet(m / f"{t}.parquet")[["session", "species"]] for t in ("catalog", "selection", "extra", "locked")]
+    c = pd.concat([*T, clips("modern")[["session", "species"]]]).dropna()
+    g = c.assign(species=c.species.replace(RENAME)).groupby("session").species.unique()
     out: dict[str, set] = {}
     for tape, sp in g[g.map(len) > 1].items():
         for s in sp:

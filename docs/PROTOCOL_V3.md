@@ -107,3 +107,6 @@ All were made before any model was fitted to real data or any prediction error w
 - **Negative controls.** Harbour porpoise tape 61074 holds clear dolphin whistles on its spectrogram, and so do sperm whale clips whose note names dolphin whistles. Playback of artificial tones is also present in two clips. Both rates, with and without these clips, are reported.
 - **The dated tree is drawn uniformly** at each step of the full model, so all 150 count the same.
 - **Body length.** Five toothed species of the tree have no length in the source used (Slater et al. 2010). They take the length of their closest relative that has one.
+- **Copies are confirmed on the waveform.** A stricter overlap search also slides excerpts along longer clips. It compares loudness curves, which can match by chance, so a pair counts as a copy only if the waveforms correlate above 0.5 as well. Every pair found was below 0.11.
+- **Renamed species and modern days** are now included in the list of shared tapes. A code review found that both were missed.
+- **Intervals** are compared with a truth that is itself a mean over a few tapes, so tape noise is added to every model's interval before coverage is counted. MAE is not affected.

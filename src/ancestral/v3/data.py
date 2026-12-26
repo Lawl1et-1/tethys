@@ -18,6 +18,7 @@ TRAITS = {"whistle": list(WHISTLE), "pulsed": list(PULSED)}
 CUT = {"max_hz": "cut_max", "range_hz": "cut_max", "start_hz": "cut_start", "end_hz": "cut_end", "peak_hz": "cut_max"}
 CLICKERS = ("Phoco", "Neopho", "Cephalorhynchus", "Physeter", "Kogia")  # no whistles, clicks above or outside the band
 MIN_PER_TAPE = 3
+MIN_SAMPLE = 10
 WINNER = ROOT / "results/v3/winner.json"
 
 
@@ -47,7 +48,8 @@ def censored_mean(v, w, cut):
 
     p = minimize(nll, [y.mean(), np.log(y.std() + 0.1)], method="Nelder-Mead").x
     s2 = np.exp(2 * p[1])
-    return 2 ** (p[0] + np.log(2) * s2 / 2), s2 / n, np.nan
+    seen = n * (1 - cut.mean())  # calls that ran out of band say less
+    return 2 ** (p[0] + np.log(2) * s2 / 2), s2 / seen * (1 + np.log(2) ** 2 * s2 / 2), np.nan
 
 
 def units(calls: pd.DataFrame, kind: str, noise: bool = False) -> pd.DataFrame:
@@ -73,6 +75,7 @@ def units(calls: pd.DataFrame, kind: str, noise: bool = False) -> pd.DataFrame:
 def published(kind: str) -> pd.DataFrame:
     """One row per species and study. Several populations or call types in a study are averaged."""
     d = pd.read_csv(ROOT / "data/reference/published_calls.csv")
+    d = d[d.n >= MIN_SAMPLE]  # rows without a sample size cannot be weighed
     d = d[(d.kind == kind) & ~d.species.str.startswith(CLICKERS)]
     rows = []
     for (sp, study), g in d.groupby(["species", "study"]):
