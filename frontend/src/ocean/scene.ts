@@ -1,10 +1,11 @@
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, Color, DepthTexture, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Mesh, NoBlending, MirroredRepeatWrapping,
+  AdditiveBlending, BufferAttribute, BufferGeometry, Color, CustomBlending, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Mesh, NoBlending, MirroredRepeatWrapping, OneFactor, ZeroFactor,
   NoColorSpace, OrthographicCamera, PerspectiveCamera, PlaneGeometry, Points, RedFormat, RepeatWrapping, RGBAFormat, Scene, ShaderMaterial, SRGBColorSpace,
-  Texture, UnsignedIntType, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, type IUniform,
+  Texture, Vector2, Vector3, WebGLRenderer, WebGLRenderTarget, type IUniform,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
+import { School } from "./fish";
 import { Director, type Kind, type Pass } from "./passes";
 import { COMMON, TILE, WAVES } from "./shaders";
 import type { OceanState } from "./state";
@@ -44,7 +45,7 @@ const BACK_F = /* glsl */ `
       vec3 surf = mix(m, sky, open * (1. - fres * .85)); vec3 T = exp(-BETA * t * vec3(.62, .80, .85)); surf *= mix(vec3(1.), vec3(.05, .12, .2), uDepth);
       col = mix(col, surf + col * .35, T * smoothstep(.015, .16, d.y));
     }
-    gl_FragColor = vec4(col, 1.);
+    gl_FragColor = vec4(col, 46.);                                                            // alpha carries distance, for the light shafts
   }`;
 
 /** Light shafts: walk along each line of sight and add the sunlight that the waves let through. */
@@ -52,7 +53,7 @@ const SHAFT_F = /* glsl */ `
   ${COMMON}
   uniform sampler2D uZ; uniform mat4 uRay; uniform vec3 uEye; uniform float uSteps, uFrame; varying vec2 vUv;
   void main() {
-    float z = texture2D(uZ, vUv).r; vec4 a = uRay * vec4(vUv * 2. - 1., z * 2. - 1., 1.); vec3 ray = a.xyz / a.w - uEye; float far = min(length(ray), 46.); vec3 d = normalize(ray);
+    vec4 a = uRay * vec4(vUv * 2. - 1., 1., 1.); vec3 d = normalize(a.xyz / a.w - uEye); float far = min(texture2D(uZ, vUv).a, 46.);
     if (d.y > .001) far = min(far, -uEye.y / d.y);
     float j = fract(52.9829189 * fract(dot(gl_FragCoord.xy + uFrame * 5.588238, vec2(.06711056, .00583715))));
     float sum = 0., total = 0.; const float N = 36.;
@@ -113,7 +114,7 @@ export class OceanScene {
   private caustic: WebGLRenderTarget; private skin: WebGLRenderTarget; private waves: WebGLRenderTarget; private image: WebGLRenderTarget; private shaft: WebGLRenderTarget;
   private quads: Record<"waves" | "back" | "shaft" | "final", Mesh<PlaneGeometry, ShaderMaterial>>; private sheet: Mesh<PlaneGeometry, ShaderMaterial>; private stage = new Scene();
   private snow: Points<BufferGeometry, ShaderMaterial>[] = []; private count: number[] = [];
-  private mother?: Whale; private calf?: Whale; private director: Director; private pass?: Pass; private base = new Vector3(0, -DEPTH, 0);
+  private mother?: Whale; private calf?: Whale; private director: Director; private school: School; private bodies = [0, 1].map(() => ({ on: false, at: new Vector3(), dir: new Vector3(1, 0, 0), size: 1, speed: 0 })); private pass?: Pass; private base = new Vector3(0, -DEPTH, 0);
   private raf = 0; private last = 0; private clock = 0; private speed = 1; private drawn = 0; private slow = 0; private seen = 0; private warm = 0;
   private mouse = new Vector2(); private eye = new Vector2(); private want: OceanState; private maxRatio: number; private stopped = false; private onSettle?: () => void;
 
@@ -125,28 +126,28 @@ export class OceanScene {
     this.u.uDepth.value = initial.depth; this.u.uDim.value = initial.scene === "home" ? 1 : 0.5;
     const tile = (n: number, one: boolean) => { const t = new WebGLRenderTarget(n, n, { type: HalfFloatType, format: one ? RedFormat : RGBAFormat, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, generateMipmaps: true, depthBuffer: false }); t.texture.wrapS = t.texture.wrapT = RepeatWrapping; return t; };
     this.caustic = tile(512, true); this.waves = tile(256, false); this.waves.texture.anisotropy = 4; this.u.uCaustic.value = this.caustic.texture;
-    this.image = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4, depthTexture: new DepthTexture(4, 4, UnsignedIntType) });
+    this.image = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4, resolveDepthBuffer: false });
     this.shaft = new WebGLRenderTarget(4, 4, { type: HalfFloatType, depthBuffer: false });
     this.skin = new WebGLRenderTarget(2048, 1024, { minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, generateMipmaps: true, depthBuffer: false }); this.skin.texture.wrapS = this.skin.texture.wrapT = MirroredRepeatWrapping; this.skin.texture.anisotropy = 4;
     const plane = new PlaneGeometry(2, 2), quad = (f: string, uniforms: Record<string, IUniform>) => { const m = new Mesh(plane, new ShaderMaterial({ vertexShader: FULL, fragmentShader: f, uniforms: { ...this.u, ...uniforms }, depthTest: false, depthWrite: false, blending: NoBlending })); m.frustumCulled = false; return m; };
     const ray = { value: this.cam.matrixWorld.clone() };
     this.quads = {
       waves: quad(WAVE_F, {}), back: quad(BACK_F, { uWaves: { value: this.waves.texture }, uRay: ray }),
-      shaft: quad(SHAFT_F, { uZ: { value: this.image.depthTexture }, uRay: ray, uEye: { value: this.cam.position }, uSteps: { value: LEVELS[0].steps } }),
+      shaft: quad(SHAFT_F, { uZ: { value: this.image.texture }, uRay: ray, uEye: { value: this.cam.position }, uSteps: { value: LEVELS[0].steps } }),
       final: quad(FINAL_F, { uImage: { value: this.image.texture }, uShaft: { value: this.shaft.texture }, uTexel: { value: new Vector2() } }),
     };
     this.sheet = new Mesh(new PlaneGeometry(1, 1, 210, 210), new ShaderMaterial({ vertexShader: CAUSTIC_V, fragmentShader: CAUSTIC_F, uniforms: this.u, depthTest: false, depthWrite: false, blending: AdditiveBlending, transparent: true })); this.sheet.frustumCulled = false;
     const once = quad(SKIN_F, {}); this.one(once, this.skin); once.material.dispose();
     this.quads.back.renderOrder = -1; this.scene.add(this.quads.back);
     for (const [n, box, size, gain, focus] of [[70, [5, 4, 4], 0.0022, 0.55, 9], [2200, [20, 13, 15], 0.0055, 0.85, 9], [4200, [54, 26, 40], 0.0110, 0.95, 12]] as [number, [number, number, number], number, number, number][]) this.addSnow(n, box, size, gain, focus);
-    this.director = new Director(this.cam, this.base);
+    this.director = new Director(this.cam, this.base); this.school = new School(this.u, this.cam, this.base); this.scene.add(this.school.mesh);
     this.resize(); this.aim(0); addEventListener("resize", this.resize); document.addEventListener("visibilitychange", this.wake); if (!still) addEventListener("pointermove", this.move, { passive: true });
   }
 
   private addSnow(n: number, box: [number, number, number], size: number, gain: number, focus: number) {
     const g = new BufferGeometry(), p = new Float32Array(n * 3).map(() => Math.random()), s = new Float32Array(n * 4).map(() => Math.random());
     g.setAttribute("position", new BufferAttribute(p, 3)); g.setAttribute("seed", new BufferAttribute(s, 4));
-    const m = new ShaderMaterial({ vertexShader: SNOW_V, fragmentShader: SNOW_F, uniforms: { ...this.u, uBox: { value: new Vector3(...box) }, uPx: { value: 1 }, uFocus: { value: focus }, uSize: { value: size }, uGain: { value: gain } }, transparent: true, depthWrite: false, blending: AdditiveBlending });
+    const m = new ShaderMaterial({ vertexShader: SNOW_V, fragmentShader: SNOW_F, uniforms: { ...this.u, uBox: { value: new Vector3(...box) }, uPx: { value: 1 }, uFocus: { value: focus }, uSize: { value: size }, uGain: { value: gain } }, transparent: true, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor });
     const o = new Points(g, m); o.frustumCulled = false; this.snow.push(o); this.count.push(n); this.scene.add(o);
   }
 
@@ -159,7 +160,7 @@ export class OceanScene {
     const g = prepare(mesh!), maps: Maps = { color, normal, orm, skin: this.skin.texture };
     for (const t of [color, normal, orm]) { this.r.initTexture(t); await new Promise((ok) => setTimeout(ok, 30)); if (this.stopped) return; }
     this.mother = new Whale(g, maps, this.u, 13.5, 5.4); this.calf = new Whale(g, maps, this.u, 5.6, 3.4); this.scene.add(this.mother.mesh, this.calf.mesh);
-    this.mother.mesh.visible = this.calf.mesh.visible = true; await this.r.compileAsync(this.scene, this.cam); if (this.stopped) return;
+    this.mother.mesh.visible = this.calf.mesh.visible = this.school.mesh.visible = true; await this.r.compileAsync(this.scene, this.cam); if (this.stopped) return;
     this.begin(this.director.next(0, 0, "medium", 0.2), 0); const p = this.pass!; p.start = this.clock - p.enter - (p.leave - p.enter) * (this.still ? 0.42 : 0.22);
     this.place(0); this.draw(); this.wake();
   }
@@ -173,13 +174,22 @@ export class OceanScene {
   private place(dt: number): void {
     const p = this.pass, m = this.mother, c = this.calf; if (!p || !m || !c) return;
     const t = this.clock - p.start;
-    if (t > p.leave + 0.6) { const gap = 10.5 + Math.random() * 7; this.begin(this.director.next(this.clock, gap), gap); return this.place(0); }
-    const u = Math.max(0, Math.min(1, (t * p.speed) / p.length)), on = t > 0 && u < 1; m.mesh.visible = on; c.mesh.visible = on && p.kind === "pair"; if (!on) return;
+    if (t > p.leave + 0.6) { const gap = 10.5 + Math.random() * 7; this.begin(this.director.next(this.clock, gap), gap); this.school.plan(this.clock, gap, this.pass!); return this.place(0); }
+    const u = Math.max(0, Math.min(1, (t * p.speed) / p.length)), on = t > 0 && u < 1; m.mesh.visible = on; c.mesh.visible = on && p.kind === "pair"; this.bodies[0].on = on; this.bodies[1].on = c.mesh.visible; if (!on) return;
     p.curve.getPointAt(u, this.pos); p.curve.getTangentAt(u, this.tan); p.curve.getTangentAt(Math.min(1, u + 6 / p.length), this.ahead);
     const bend = Math.atan2(this.tan.x * this.ahead.z - this.tan.z * this.ahead.x, this.tan.x * this.ahead.x + this.tan.z * this.ahead.z) * 1.6;
-    this.pos.y += 0.35 * Math.sin(t * 0.21); m.pose(this.clock, dt, this.pos, this.tan, bend);
-    if (c.mesh.visible) { this.side.set(-this.tan.z, 0, this.tan.x); this.pos.addScaledVector(this.side, 1.9 * Math.sign(this.side.z || 1)).addScaledVector(this.tan, -0.4 + 0.7 * Math.sin(t * 0.13)); this.pos.y += 2.3 + 0.35 * Math.sin(t * 0.37); c.pose(this.clock + 3, dt, this.pos, this.tan, bend); }
+    this.pos.y += 0.35 * Math.sin(t * 0.21); m.pose(this.clock, dt, this.pos, this.tan, bend); this.body(0, p.size, p.speed);
+    if (c.mesh.visible) { this.side.set(-this.tan.z, 0, this.tan.x); this.pos.addScaledVector(this.side, 1.9 * Math.sign(this.side.z || 1)).addScaledVector(this.tan, -0.4 + 0.7 * Math.sin(t * 0.13)); this.pos.y += 2.3 + 0.35 * Math.sin(t * 0.37); c.pose(this.clock + 3, dt, this.pos, this.tan, bend); this.body(1, 5.8, p.speed); }
   }
+  private body(i: number, size: number, speed: number) { const b = this.bodies[i]; b.at.copy(this.pos); b.dir.copy(this.tan); b.size = size; b.speed = speed; }
+
+  /** Measure where the words of the page are, so the fish can stay out of them. */
+  private words() {
+    let x = 0, y = innerHeight, n = 0; const r = document.createRange();
+    document.querySelectorAll("[data-clear] > *").forEach((e) => { r.selectNodeContents(e); const b = r.getBoundingClientRect(); if (b.width) { x = Math.max(x, b.right); y = Math.min(y, b.top); n++; } });
+    const nav = document.querySelector("nav")?.getBoundingClientRect().bottom ?? 0; if (n) this.school.clear(((x + 14) / innerWidth) * 2 - 1, 1 - ((y - 10) / innerHeight) * 2, 1 - ((nav + 4) / innerHeight) * 2); return n > 0;
+  }
+  private scan = 0; private open = false;
 
   /** A diver's camera: it hangs, breathes and corrects. */
   private aim(d: number) {
@@ -223,7 +233,9 @@ export class OceanScene {
     const ease = this.still ? 1 : 1 - Math.exp(-dt * 1.5), dim = page ? 0.5 : 1;
     this.u.uDepth.value += (this.want.depth - this.u.uDepth.value) * ease; this.u.uDim.value += (dim - this.u.uDim.value) * ease;
     if (this.speed > 0) this.eye.lerp(this.mouse, 1 - Math.exp(-dt * 0.9));
-    this.aim(this.u.uDepth.value); this.place(dt * this.speed); this.draw();
+    this.aim(this.u.uDepth.value); this.place(dt * this.speed);
+    if (--this.scan < 0) { this.scan = 20; this.open = !page && scrollY < 30 && this.words(); }
+    this.school.update(this.clock, dt, this.open && !page && scrollY < 30, this.bodies); this.draw();
   }
 
   private tick = (now: number) => {

@@ -44,3 +44,6 @@
 - 02:30 The click test found two points of the small tree that could not be clicked, hidden under a neighbour's click area. Fixed.
 - 10:35 The computer restarted, which stopped the app. It was started again.
 - 10:50 Last fixes: Listening offered pulsed calls for four ancestors that have no estimate for them, and left out one ancestor that has only pulsed calls. Points without an estimate now say why when clicked.
+- 11:25 The review by three readers and one sceptic ended: 40 points, all confirmed, all fixed. None changes the choice of model. The main ones: texts mentioned only one of four unselected models that scored slightly lower; the gain from better data is not certain; pulsed calls are not better than the group mean; the generator now restarts by itself after a crash.
+- 11:30 New ocean on branch `ocean-documentary`. Route A (real time) chosen over route B (Blender 5.2.6, film): as real, never repeats, 60 frames a second. Stills and clips in `docs/media/ocean`.
+- 11:36 Two rounds of comparison with real humpback photos and film (NOAA, Wikimedia Commons). Round 1: far whales invisible, whales washed out, surface too blurry. Round 2: hot highlights on the flukes, light changing too fast, particles too faint. All six fixed.

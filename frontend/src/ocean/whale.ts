@@ -81,7 +81,7 @@ const FRAGMENT = /* glsl */ `
     col += water(reflect(v, n)) * (f * .42 + .018) * ao;
     // Water between the lens and the skin.
     vec3 T = exp(-BETA * dist * .56 - pow(dist / 40., 4.)); col = col * T + water(v) * (1. - T * vec3(.98, 1., 1.));
-    gl_FragColor = vec4(col, 1.);
+    gl_FragColor = vec4(col, min(dist, 46.));
   }`;
 
 /** Clouds (red) and old scratches (green) for the whole body. Drawn once, then only looked up. */

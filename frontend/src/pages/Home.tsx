@@ -10,7 +10,7 @@ export default function Home() {
   const { data: status } = useGet<Status>("/api/status");
   return (
     <div className="home">
-      <section className="hero">
+      <section className="hero" data-clear>
         <h1>Ancestral Voice</h1>
         <p className="lead">Exploring the lost acoustic history of cetacean evolution.</p>
         <div className="actions"><Link className="button" to="/explorer">Explore the tree</Link><Link className="button quiet" to="/validation">See how well it works</Link></div>
@@ -21,7 +21,7 @@ export default function Home() {
         <div className="scroll-x">
           {tree && <Tree nodes={tree.nodes} onlySampled spacing={39} height={440} onSelect={(id) => {
             const n = tree.nodes.find((x) => x.id === id)!;
-            go(n.species ? `/lab?species=${encodeURIComponent(n.species)}` : `/explorer?node=${id}`);
+            go(n.species && n.sampled ? `/lab?species=${encodeURIComponent(n.species)}` : `/explorer?node=${id}`);
           }} />}
         </div>
         {error && <Fetching error={error} retry={retry} what="the tree" />}
