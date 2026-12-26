@@ -21,16 +21,21 @@ Pour revenir à la version 1 : écrire `version: 1` dans `configs/default.yaml`,
 
 ## 3. Océan et vitesse
 
-Images et vidéo dans `docs/media` : `home.jpg`, `listen.jpg`, `validation.jpg`, `tour.webm`.
+L'océan a été refait : eau bleu profond, surface qui bouge, rayons de lumière, baleine détaillée qui revient toujours, et un banc de petits poissons argentés qui s'ouvre quand elle passe. J'ai gardé la version calculée en direct. Le film Blender n'était pas plus réaliste, se répétait, et demandait environ une demi-journée de calcul.
+
+Images : `docs/media/home.jpg`, `listen.jpg`, `validation.jpg`. Les deux essais sont dans `docs/media/ocean`.
 
 | | Avant | Maintenant |
 | --- | --- | --- |
 | Créer un sifflement | 13,9 s | 1,4 s |
 | Créer un cri pulsé | 13,9 s | 1,9 s |
-| Accueil | pas d'océan | 60 images par seconde |
-| Pages de données | pas d'océan | 30 images par seconde |
+| Accueil, fenêtre de 1009 × 768 | image floue (605 × 460) | nette, 60 images par seconde |
+| Accueil, plein écran 1920 × 1080 | non mesuré | 60 images par seconde avec la carte NVIDIA, 36 à 60 avec la puce Intel |
+| Pages de données | 30 images par seconde | 30 images par seconde |
 
-L'océan s'arrête pendant la création d'un son. Il ne la ralentit pas : 1,34 s avec, 1,37 s sans.
+Chrome utilise par défaut la puce Intel de cet ordinateur. Elle tient 55 à 60 images par seconde dans la petite fenêtre, mais pas toujours en plein écran.
+
+L'océan s'arrête pendant la création d'un son et dans un onglet caché. La baleine revient après 10 à 17 secondes. Aucun poisson ne passe sur le texte ou le menu (948 images vérifiées).
 
 ## 4. Échecs, doutes, et ce qu'il me faut
 
@@ -46,7 +51,7 @@ L'océan s'arrête pendant la création d'un son. Il ne la ralentit pas : 1,34 s
 
 **Ce qu'il me faut de toi**
 1. Écoute trois ou quatre sons dans la page Listening et dis-moi s'ils te semblent crédibles.
-2. Regarde l'accueil : la baleine te plaît-elle ?
+2. Regarde l'accueil : l'eau, la baleine et les poissons te plaisent-ils ?
 3. Dis-moi si tu veux publier le projet. Rien n'a été envoyé en ligne.
 
 Pour lancer l'application : `python -m uvicorn backend.main:app --port 8017`, puis http://localhost:8017.

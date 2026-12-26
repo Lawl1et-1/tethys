@@ -138,7 +138,8 @@ export class OceanScene {
     };
     this.sheet = new Mesh(new PlaneGeometry(1, 1, 210, 210), new ShaderMaterial({ vertexShader: CAUSTIC_V, fragmentShader: CAUSTIC_F, uniforms: this.u, depthTest: false, depthWrite: false, blending: AdditiveBlending, transparent: true })); this.sheet.frustumCulled = false;
     const once = quad(SKIN_F, {}); this.one(once, this.skin); once.material.dispose();
-    this.quads.back.renderOrder = -1; this.scene.add(this.quads.back);
+    // Drawn after the whale and only where nothing hides it.
+    const back = this.quads.back.material; back.vertexShader = FULL.replace("0., 1.)", "1., 1.)"); back.depthTest = true; this.quads.back.renderOrder = 1; this.scene.add(this.quads.back);
     for (const [n, box, size, gain, focus] of [[70, [5, 4, 4], 0.0022, 0.55, 9], [2200, [20, 13, 15], 0.0055, 0.85, 9], [4200, [54, 26, 40], 0.0110, 0.95, 12]] as [number, [number, number, number], number, number, number][]) this.addSnow(n, box, size, gain, focus);
     this.director = new Director(this.cam, this.base); this.school = new School(this.u, this.cam, this.base); this.scene.add(this.school.mesh);
     this.resize(); this.aim(0); addEventListener("resize", this.resize); document.addEventListener("visibilitychange", this.wake); if (!still) addEventListener("pointermove", this.move, { passive: true });

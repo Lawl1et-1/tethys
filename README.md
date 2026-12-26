@@ -33,7 +33,7 @@ Every generated sound is hypothetical. The full protocol is in [docs/PROTOCOL_V3
 
 ### Speed
 
-Asking for a whistle takes about 1.4 s and for a pulsed call about 1.9 s, against 13.9 s with the first generator. These are times in the running app, where four helpers measure the sounds; `results/v3/speed.json` holds an earlier test in a single process (1.7 s and 3.1 s). Each request draws 32 calls and keeps the closest three. On a GTX 1660 Ti Max-Q laptop card, Home runs at 60 frames a second and data pages at 30. The ocean stops while a sound is made, and makes no measurable difference to the time (1.34 s on, 1.37 s off, 30 sounds each).
+Asking for a whistle takes about 1.4 s and for a pulsed call about 1.9 s, against 13.9 s with the first generator. These are times in the running app, where four helpers measure the sounds; `results/v3/speed.json` holds an earlier test in a single process (1.7 s and 3.1 s). Each request draws 32 calls and keeps the closest three. On a GTX 1660 Ti Max-Q laptop card, Home runs at 60 frames a second at 1920x1080 and data pages at 30. On the same laptop's built-in Intel UHD chip, which Chrome uses by default, Home runs at 55 to 60 in a 1009x768 window but only 36 to 60 at 1920x1080, depending on what else is on screen. The ocean stops while a sound is made, and makes no measurable difference to the time (median 1.40 s with it, 1.56 s without, 10 sounds each).
 
 ## How it works
 

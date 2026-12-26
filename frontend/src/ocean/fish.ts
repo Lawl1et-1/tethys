@@ -94,9 +94,9 @@ export class School {
   plan(now: number, gap: number, p: Pass, force = false) {
     if (!this.free || (this.visit && now < this.visit.away)) return; if (!force && !this.skipped && Math.random() < 0.4) { this.skipped = true; return; } this.skipped = false;
     const side = 1 - this.corner.x > 0.75, r = Math.random, x = side ? Math.max(this.corner.x + 0.42, 0.40 + r() * 0.16) : (r() - 0.5) * 0.7, y = side ? -0.02 + r() * 0.26 : this.corner.y + 0.42;
-    let spot = this.spot(x, y, 16.5 + r() * 4), stay = now + Math.max(gap - 1.5, 9), meets = false;
-    if (p.kind === "medium" || p.kind === "far") for (let k = 30; k < 90; k++) { // does the next whale swim where the school may hang?
-      const u = k / 100, q = p.curve.getPointAt(u), d = q.distanceTo(this.eye), n = this.v.copy(q).project(this.cam); if (d < 14 || d > 23 || n.x < this.corner.x + 0.36 || n.x > 0.62 || n.y < -0.25 || n.y > 0.55) continue;
+    let spot = this.spot(x, y, 15 + r() * 3.5), stay = now + Math.max(gap - 1.5, 9), meets = false;
+    if (p.kind !== "close") for (let k = 12; k < 92; k++) { // does the next whale swim where the school may hang?
+      const u = k / 100, q = p.curve.getPointAt(u), d = q.distanceTo(this.eye), n = this.v.copy(q).project(this.cam); if (d < 13.5 || d > 27 || n.x < this.corner.x + 0.28 || n.x > 0.66 || n.y < -0.35 || n.y > 0.6) continue;
       spot = q.clone(); stay = p.start + (u * p.length) / p.speed + 6; meets = true; break; }
     const far = (a: number, b: number) => this.spot(a, b, 50), sx = r() < 0.5 ? 0.1 : 0.55, from = far(sx, 0.16 + r() * 0.12), to = far(0.65 - sx, 0.14 + r() * 0.12), drift = new Vector3((r() - 0.5) * 0.10, 0.012, (r() - 0.5) * 0.10), end = spot.clone().addScaledVector(drift, stay - now - 10);
     const bow = (a: Vector3, b: Vector3, s: number) => new CatmullRomCurve3([a, a.clone().lerp(b, 0.5).add(new Vector3(s, 0.5, 0)), b]);
