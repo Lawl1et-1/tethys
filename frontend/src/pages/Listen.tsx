@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { DRAWS, STATIC } from "../api";
 import type { Generation, Method, Status, TreeNode } from "../api";
 import { NodePicker, reconstructable, title } from "../components/NodePicker";
 import { Player, melTicks } from "../components/sound";
@@ -26,7 +27,7 @@ export default function Listen() {
   // The ocean comes to rest while the graphics card is needed for the sound.
   useEffect(() => { ocean.set({ frozen: busy }); return () => ocean.set({ frozen: false }); }, [busy]);
   const t = g?.takes[take];
-  const urls = useMemo(() => (t ? { full: `data:audio/wav;base64,${t.audio}` } : null), [t]);
+  const urls = useMemo(() => (t ? { full: `data:audio/${STATIC ? "mpeg" : "wav"};base64,${t.audio}` } : null), [t]);
   if (!tree || !status) return <Fetching error={error ?? se} retry={() => { if (error) retry(); if (se) sr(); }} what="generative listening" />;
   if (!status.generation.available || !node) return <div className="page"><header className="page-head"><h1>Generative listening</h1></header><p className="state">{status.generation.reason ?? "No suitable ancestor has enough evidence."} Reconstructed features and profiles still work in the Ancestral lab.</p></div>;
   const call = node.calls.find((c) => c === q.get("call")) ?? node.calls[0];
@@ -46,7 +47,7 @@ export default function Listen() {
           <JobProgress job={job} error={je} />
         </div>
       </div>
-      {!g && !busy && !je && <p className="state muted">Nothing generated yet. It takes a few seconds.</p>}
+      {!g && !busy && !je && <p className="state muted">{STATIC ? `Nothing chosen yet. This site plays voices the model made in advance: ${DRAWS} random draws for every ancestor, sound and method.` : "Nothing generated yet. It takes a few seconds."}</p>}
       {g && t && urls && <div className={busy ? "results dim" : "results"}>
         <Section title={title(node)} aside={<div className="takes" role="group" aria-label="Candidates">{g.takes.map((_, i) => <button key={i} aria-pressed={i === take} onClick={() => setTake(i)}>Candidate {String.fromCharCode(65 + i)}</button>)}</div>}>
           <p className="hypo">{g.label}</p>

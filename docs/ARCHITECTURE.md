@@ -81,6 +81,10 @@ everything ----------------------------------------------------------> ancestors
 | `GET /api/jobs/{id}` | stages, progress, result or error |
 | `POST /api/jobs/{id}/cancel` | stop a job |
 
+## The public website
+
+`scripts/build_static.py` builds a version with no server. It asks the running app for every answer and saves it as a file: recording views, estimates, validations and six random draws of each generated voice. Recordings become 48 kHz MP3 files of at most 60 seconds, made with the same steps as the app. With `VITE_STATIC=1` the frontend reads those files in place of the API and adds the Archive page.
+
 ## Extending
 
 - **Embedding model:** add a class with `key`, `label`, `sample_rate` and `embed` to `audio_embeddings/models.py`.

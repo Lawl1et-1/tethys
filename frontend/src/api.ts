@@ -78,7 +78,19 @@ export interface Job<T> { id: string; state: "queued" | "running" | "done" | "fa
 
 export class ApiError extends Error {}
 
+/** The public site has no server: every answer was saved in advance by scripts/build_static.py. */
+export const STATIC = import.meta.env.VITE_STATIC === "1";
+const file = (url: string) => `${import.meta.env.BASE_URL}data/${decodeURIComponent(url.replace("/api/", "")).replace(/[^A-Za-z0-9.-]+/g, "_")}.json`;
+/** How many random draws of each voice were made in advance. */
+export const DRAWS = 6;
+async function saved<T>(url: string): Promise<T> {
+  const r = await fetch(file(url)).catch(() => null);
+  if (!r?.ok) throw new ApiError("This result is not part of the public site. Run the app on your computer to compute it.");
+  return (await r.json()) as T;
+}
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  if (STATIC) return saved<T>(url);
   let r: Response;
   try {
     r = await fetch(url, init);
@@ -105,6 +117,11 @@ export function get<T>(url: string): Promise<T> {
 
 /** Start a job and follow its real stages until it ends. */
 export async function run<T>(url: string, body: unknown, onStage: (j: Job<T>) => void, signal: AbortSignal): Promise<T> {
+  if (STATIC) {
+    const { model: _, ...b } = body as Record<string, string | number>;
+    if (typeof b.seed === "number") b.seed = (b.seed / 1000) % DRAWS;
+    return saved<T>(`${url}_${["node", "species", "method", "call", "seed"].filter((k) => k in b).map((k) => b[k]).join("_")}`);
+  }
   const { job } = await request<{ job: string }>(url, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal,
   });

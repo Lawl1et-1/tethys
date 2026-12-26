@@ -3,18 +3,11 @@ __pycache__/
 .pytest_cache/
 node_modules/
 frontend/dist/
-# Recordings belong to WHOI and are fetched by script, never redistributed here.
+# Too big for git: these are in the release, and scripts/get_files.py puts them back.
 data/raw/
-data/embeddings/
-data/processed/
-data/metadata/
-models/*.pt
 experiments/cache/
-data/v2/
-data/v2_fixed/
-results/v2/listen/
-data/locked/
+data/locked/raw/
 data/raw_extra/
 data/external/
-data/v3/
+data/v3/*.pkl
 results/v3/listen/

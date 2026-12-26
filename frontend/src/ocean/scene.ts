@@ -118,7 +118,7 @@ export class OceanScene {
   private raf = 0; private last = 0; private clock = 0; private speed = 1; private drawn = 0; private slow = 0; private seen = 0; private warm = 0;
   private mouse = new Vector2(); private eye = new Vector2(); private want: OceanState; private maxRatio: number; private stopped = false; private onSettle?: () => void;
 
-  constructor(private canvas: HTMLCanvasElement, initial: OceanState, private still: boolean, private files = "/ocean/") {
+  constructor(private canvas: HTMLCanvasElement, initial: OceanState, private still: boolean, private files = `${import.meta.env.BASE_URL}ocean/`) {
     this.want = initial;
     this.r = new WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, stencil: false, powerPreference: "high-performance" });
     this.r.outputColorSpace = SRGBColorSpace; this.r.autoClear = false;

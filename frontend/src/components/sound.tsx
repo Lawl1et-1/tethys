@@ -79,9 +79,10 @@ export function Player({ src, speeds, duration, img, waveform, ticks, kind, note
   const [volume, setVolume] = useState(0.8);
   const [loop, setLoop] = useState(false);
   const [error, setError] = useState(false);
-  const url = src(speed);
+  const url = src(speed), rate = +(url.split("#r=")[1] ?? 1), mp3 = /\.mp3#|audio\/mpeg/.test(url.slice(0, 200));
   useEffect(() => { setPlaying(false); setProgress(0); setError(false); }, [url]);
   useEffect(() => { if (audio.current) audio.current.volume = volume; }, [volume]);
+  const pace = () => { const a = audio.current; if (a) { a.preservesPitch = false; a.playbackRate = rate; } };
   useEffect(() => {
     if (!playing) return;
     let id = 0;
@@ -105,7 +106,7 @@ export function Player({ src, speeds, duration, img, waveform, ticks, kind, note
     <div className={`player ${kind}`}>
       <Spectrogram img={img} kind={kind} ticks={ticks} progress={progress} onSeek={seek} duration={duration} />
       <Waveform data={waveform} kind={kind} progress={progress} />
-      <audio ref={audio} src={url} loop={loop} preload="auto" onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
+      <audio ref={audio} src={url} loop={loop} preload="auto" onLoadedMetadata={pace} onPlay={() => { pace(); setPlaying(true); }} onPause={() => setPlaying(false)}
         onEnded={() => { setPlaying(false); setProgress(0); }} onError={() => setError(true)} />
       <div className="transport">
         <button className="play" onClick={toggle} aria-label={playing ? "Pause" : "Play"}>
@@ -118,7 +119,7 @@ export function Player({ src, speeds, duration, img, waveform, ticks, kind, note
         </label>
         <label className="inline volume">Volume <input type="range" min={0} max={1} step={0.01} value={volume} onChange={(e) => setVolume(+e.target.value)} /></label>
         <button className={`text${loop ? " on" : ""}`} aria-pressed={loop} onClick={() => setLoop(!loop)}>Loop</button>
-        <a className="text" href={url} download={`${fileName}.wav`}>Save WAV</a>
+        <a className="text" href={url} download={`${fileName}.${mp3 ? "mp3" : "wav"}`}>{mp3 ? "Save MP3" : "Save WAV"}</a>
       </div>
       {error && <p className="error" role="alert">This audio could not be played. Reload the page or pick another sound.</p>}
       {note && <p className="note">{note}</p>}

@@ -1,11 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { STATIC } from "../api";
 import type { Call, EmbeddingMap, Rec, RecView, SpeciesView, Status } from "../api";
 import { ProfileChart } from "../components/charts";
 import { Player, linearTicks } from "../components/sound";
 import { callName, CALLS, Fetching, Section, Select } from "../components/ui";
 import { short, value } from "../format";
 import { useGet } from "../hooks";
+
+/** On the public site sounds are small files. Slow speeds play a file at another rate; "#r=" tells the player which. */
+function ready(id: string, speed: number, rate: number) {
+  const at = speed >= 1 ? speed : rate > 48000 ? 0.25 : 1;
+  return `${import.meta.env.BASE_URL}audio/${id}_${at}.mp3#r=${speed / at}`;
+}
 
 function Recording({ rec, status }: { rec: Rec; status: Status }) {
   const { data, error, retry } = useGet<RecView>(`/api/recordings/${rec.record_id}`);
@@ -15,7 +22,7 @@ function Recording({ rec, status }: { rec: Rec; status: Status }) {
   return (
     <>
       <Player key={rec.record_id} kind="recorded" img={data.spectrogram} waveform={data.waveform} duration={data.duration} ticks={linearTicks(data.fmax)} speeds={speeds} fileName={rec.record_id}
-        src={(s) => `/api/recordings/${rec.record_id}/audio?speed=${s}`} note={low ? "This animal calls near or below the edge of human hearing. Play it 10× faster to hear the pattern." : undefined} />
+        src={(s) => (STATIC ? ready(rec.record_id, s, data.sample_rate) : `/api/recordings/${rec.record_id}/audio?speed=${s}`)} note={low ? "This animal calls near or below the edge of human hearing. Play it 10× faster to hear the pattern." : undefined} />
       <dl className="facts">
         <div><dt>Archivist's note</dt><dd>{rec.note ?? "none"}</dd></div>
         <div><dt>Place</dt><dd>{rec.location ?? "not recorded"}</dd></div>

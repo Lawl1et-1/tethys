@@ -6,7 +6,7 @@
 
 They are read through the public Hugging Face edition `ivangtorre/watkins-marine-mammal-full-cuts`, which holds 15,248 full cuts with the archive's metadata. Only the needed blocks are read, not the whole dataset.
 
-**Terms.** The dataset card states that rights remain with the original authors and WHOI, and that users must follow the original terms. WHOI's own site was under maintenance when this project was built, so those terms could not be checked at the source. Check them before any use beyond private study. For this reason no recording, and no model trained on them, is included in this repository.
+**Terms.** The rights remain with the original authors and WHOI. WHOI's page describes the sounds as free for personal or academic use, not commercial use, and says they may not be reposted on other websites. That page was under maintenance when this project was built, so this comes from a search engine's copy of it. The project owner confirmed that WHOI gave permission to publish the recordings here. That permission does not pass to anyone else: ask WHOI before you copy or reuse them. Credit: "Watkins Marine Mammal Sound Database, Woods Hole Oceanographic Institution."
 
 A second edition on Hugging Face requires approval from its owner. It was not used.
 
@@ -24,7 +24,7 @@ Missing dates, places and call types stay missing. Call types (tonal, pulsed, mi
 
 | What | Source | Terms |
 | --- | --- | --- |
-| Extra Watkins tapes: 1,476 clips of 10 species for the final test, and 1,658 further cuts of tapes already used | same edition as above | as above, never redistributed |
+| Extra Watkins tapes: 1,476 clips of 10 species for the final test, and 1,658 further cuts of tapes already used | same edition as above | as above |
 | Azores Dolphin Whistle Clips, bottlenose and Risso's dolphin | R. Diamant, J. Jerinić, [10.5281/zenodo.23927414](https://doi.org/10.5281/zenodo.23927414) | CC BY 4.0 |
 | Eastern Mediterranean Dolphin Whistle Clips, common and bottlenose dolphin | A. Scheinin, Y. Zuriel, R. Diamant, J. Jerinić, [10.5281/zenodo.22649833](https://doi.org/10.5281/zenodo.22649833) | CC BY 4.0 |
 | Published call values: 819 values, 74 studies, 23 species with whistles and 8 with pulsed calls | `data/reference/published_calls.csv`, one source per row | numbers only |

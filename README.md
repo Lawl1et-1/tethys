@@ -1,5 +1,7 @@
 # Ancestral Voice
 
+**[Open the website](https://lawl1et-1.github.io/ancestral-voice/)**: everything works in the browser, with nothing to install. It has the tree, every recording, the ancestor estimates, the generated voices, the validation and all documents. The website has no server, so its voices were made in advance: six random draws for each ancestor, sound and method. The app on your own computer makes new ones.
+
 Exploring the lost acoustic history of cetacean evolution.
 
 Ancestral Voice estimates how the extinct ancestors of whales and dolphins may have sounded. It measures real recordings of living species, places them on a dated family tree, and works backwards to each ancestor. It can then turn an estimate into sound.
@@ -53,7 +55,7 @@ Python, PyTorch, Transformers, FastAPI, Pydantic, React, TypeScript, Vite. Built
 
 ## Data
 
-Sounds come from the Watkins Marine Mammal Sound Database (Woods Hole Oceanographic Institution). The tree is from Steeman et al. 2009. Recordings are not included in this repository; the scripts download them. See [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) for sources and terms.
+Sounds come from the Watkins Marine Mammal Sound Database (Woods Hole Oceanographic Institution). The tree is from Steeman et al. 2009. The recordings are published with this project: small copies on the website, the original files in the [release](https://github.com/Lawl1et-1/ancestral-voice/releases/tag/files). `python scripts/get_files.py` puts the originals back in place. See [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) for sources and terms.
 
 ## Install
 
@@ -169,7 +171,7 @@ More: [architecture](docs/ARCHITECTURE.md), [methodology](docs/METHODOLOGY.md).
 ## Credits
 
 - Humpback whale model: ["High-Poly Humbpack Whale"](https://sketchfab.com/3d-models/5a6a09f1c27e4d0f890f2a30c10d7a81) by K9239, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: straightened, smoothed, rigged for swimming, simplified, and given new colour, normal and roughness maps.
-- Sounds: Watkins Marine Mammal Sound Database, Woods Hole Oceanographic Institution. No recording is included in this repository.
-- Modern recordings: "Azores Dolphin Whistle Clips" by R. Diamant and J. Jerinić ([10.5281/zenodo.23927414](https://doi.org/10.5281/zenodo.23927414)) and "Eastern Mediterranean Dolphin Whistle Clips" by A. Scheinin, Y. Zuriel, R. Diamant and J. Jerinić ([10.5281/zenodo.22649833](https://doi.org/10.5281/zenodo.22649833)), both CC BY 4.0. Measured here, not redistributed.
+- Sounds: Watkins Marine Mammal Sound Database, Woods Hole Oceanographic Institution. Published here with permission, as confirmed by the project owner. Ask WHOI before you reuse them.
+- Modern recordings: "Azores Dolphin Whistle Clips" by R. Diamant and J. Jerinić ([10.5281/zenodo.23927414](https://doi.org/10.5281/zenodo.23927414)) and "Eastern Mediterranean Dolphin Whistle Clips" by A. Scheinin, Y. Zuriel, R. Diamant and J. Jerinić ([10.5281/zenodo.22649833](https://doi.org/10.5281/zenodo.22649833)), both CC BY 4.0. The clips are shared here unchanged, with small MP3 copies on the website.
 - Dated trees: Steeman et al. 2009, and Lloyd and Slater 2021 (Zenodo 4456088, CC0). Body lengths: Slater et al. 2010.
 - Published call values: each row of `data/reference/published_calls.csv` names its study.
