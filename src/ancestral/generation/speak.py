@@ -8,8 +8,8 @@ import numpy as np
 import torch
 
 from ancestral.config import ROOT
+from ancestral.generation.hear import heard, listen  # noqa: F401
 from ancestral.generation.tracks import CHANNELS, COND, SR, STEPS, TrackNet, play_pulsed, play_whistle
-from ancestral.v3.data import to_log
 
 PATH = ROOT / "models/tracks.pt"
 STEPS_SAMPLER = 20
@@ -59,25 +59,6 @@ class Speaker:
             y = play_whistle(t, s) if kind == "whistle" else play_pulsed(t, s, seed + i)
             out.append({"audio": np.pad(y / (np.abs(y).max() + 1e-9) * 0.8, SR // 5), "sr": SR, "tracks": t, "seconds": s})
         return out
-
-
-def listen(x: np.ndarray, sr: int) -> list[dict]:
-    """The calls in a generated sound. The detector compares with the background, and
-    digital silence has none, so a faint noise floor (-58 dB) is added first."""
-    from ancestral.v3.calls import find
-
-    x = np.asarray(x, np.float32)
-    x = x / (np.abs(x).max() + 1e-9) * 0.8
-    return find(x + np.random.default_rng(0).standard_normal(len(x)).astype(np.float32) * 1e-3, sr)
-
-
-def heard(q: dict, kind: str, traits: list[str]) -> np.ndarray:
-    """Traits of a generated call, measured by the detector used on real recordings."""
-    c = [k for k in listen(q["audio"], q["sr"]) if k["kind"] == kind]
-    if not c:
-        return np.full(len(traits), np.nan)
-    best = max(c, key=lambda k: k["end"] - k["start"])
-    return np.array([to_log(best[t], t) for t in traits])
 
 
 def requests(kind: str, traits: list[str], mean: np.ndarray, extra: dict, draws: int) -> np.ndarray:

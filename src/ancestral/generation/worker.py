@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import itertools
 import multiprocessing as mp
+import os
 import queue
 import threading
 from collections import OrderedDict
@@ -23,7 +24,7 @@ class Cancelled(Exception):
 
 
 def _measure(a):
-    from ancestral.generation.speak import heard
+    from ancestral.generation.hear import heard
 
     i, q, kind, traits = a
     return i, heard(q, kind, traits)
@@ -31,8 +32,9 @@ def _measure(a):
 
 def _warm(_):
     """Compile the detector once in each helper."""
-    from ancestral.generation.speak import SR, heard
+    from ancestral.generation.hear import heard
 
+    SR = 48000
     t = np.arange(SR // 2) / SR
     heard({"audio": np.sin(2 * np.pi * 8000 * t).astype(np.float32), "sr": SR}, "whistle", ["min_hz"])
     return True
@@ -42,6 +44,7 @@ def _serve(inbox, outbox, stop_id):
     from ancestral.generation.speak import Speaker, choose, requests
 
     try:
+        os.environ.update(OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")  # inherited by the helpers
         speaker, pool = Speaker(), ProcessPoolExecutor(HELPERS, mp_context=mp.get_context("spawn"))
         list(pool.map(_warm, range(HELPERS * 2)))
         outbox.put((0, "ready", None))

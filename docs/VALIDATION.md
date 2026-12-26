@@ -1,5 +1,7 @@
 # Validation
 
+**Version 3 is what the app uses.** Its protocol is in [PROTOCOL_V3.md](PROTOCOL_V3.md) and its results are in `results/v3` and on the Validation page. In short: no new model beat the old method, the goal of 10% less error was missed, and the old method, on better data, beat the group mean on locked tapes (0.68 against 0.88, 9 species). The rest of this page describes version 1.
+
 An ancestral voice cannot be checked. A living one can: hide a species, predict it from the others, compare.
 
 Every table is in [experiments/SUMMARY.md](../experiments/SUMMARY.md), written from the raw result files in the same folder.

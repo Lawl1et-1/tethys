@@ -257,7 +257,7 @@ export class OceanScene {
     if (page && this.last && gap < 1000 / 30 - 3) return; // 30 frames a second are enough behind text
     this.last = now;
     const dt = Math.min(gap / 1000, 0.1), goal = this.want.frozen || this.still ? 0 : page ? 0.6 : 1;
-    this.speed += (goal - this.speed) * (this.still ? 1 : 1 - Math.exp(-dt * 3.2));
+    this.speed += (goal - this.speed) * (this.still ? 1 : 1 - Math.exp(-dt * (this.want.frozen ? 10 : 3.2))); // a sound takes under two seconds, so stop quickly and wake slowly
     if (goal === 0 && this.speed < 0.012) this.speed = 0;
     this.clock += dt * this.speed; this.u.uTime.value = this.clock;
     const ease = this.still ? 1 : 1 - Math.exp(-dt * 1.5), dim = page ? 0.5 : 1;

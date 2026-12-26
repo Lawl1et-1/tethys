@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import type { SpeciesView, Status, TreeNode } from "../api";
 import { ProfileChart } from "../components/charts";
@@ -6,6 +6,7 @@ import { Tree } from "../components/Tree";
 import { Fetching } from "../components/ui";
 import { age, value } from "../format";
 import { useGet } from "../hooks";
+import { depthOfAge, ocean } from "../ocean/state";
 
 export default function Explorer() {
   const [q, setQ] = useSearchParams();
@@ -17,6 +18,7 @@ export default function Explorer() {
   const by = useMemo(() => new Map(data?.nodes.map((n) => [n.id, n])), [data]);
   const id = q.get("node");
   const node = id ? by.get(id) : undefined;
+  useEffect(() => { if (node) ocean.set({ depth: depthOfAge(node.age) }); }, [node]);
   const { data: sp } = useGet<SpeciesView>(node?.species && node.sampled ? `/api/species/${encodeURIComponent(node.species)}` : null);
   if (!data) return <Fetching error={error} retry={retry} what="the evolutionary tree" />;
 

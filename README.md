@@ -12,11 +12,28 @@ Close relatives often sound alike. If that holds, the voices of living species c
 
 ## What it found
 
-- Across all 28 species, the family tree clearly beats ignoring evolution, with about 30% less error. Most of that comes from one deep split: baleen whales sound very different from toothed whales.
-- Within the 21 toothed whales, the tree carries a small signal, but the best tree method cannot be told apart from a plain average.
-- Grouping species by the *equipment* used to record them predicts their voices about as well as evolution does. Part of the signal may come from how animals were recorded.
+Version 3 works on toothed whales only, one call type at a time. It was tested once, on tapes locked away before any model was fitted. Error is in units of the normal spread between species.
 
-So the ancestral voices of dolphins and their relatives are weakly constrained, and the app says so next to each estimate. The numbers are in [docs/VALIDATION.md](docs/VALIDATION.md).
+| Final test, 9 species | Error |
+| --- | --- |
+| Best possible with these tapes | 0.42 |
+| **Old method, in use** (Pagel's lambda) | **0.68** |
+| Recorder only, no biology | 0.82 |
+| Group mean, no tree | 0.88 |
+
+- **The goal was missed.** The aim was a new model with 10% less error than the old method. None of the five new candidates beat it on the working data (0.60 to 0.65 against 0.60), so the old method stays.
+- **The tree does carry information.** The old method beats the group mean by 0.20 (95% interval 0.05 to 0.35). Shuffling species within their groups makes it worse (p = 0.007).
+- **Better data helped a little.** On the working data, modern recordings and 74 published studies took the old method from 0.63 to 0.60.
+- **Whistles work, pulsed calls barely do**: 0.45 against 0.73 for the group mean, and 1.04 against 1.17.
+- **Equipment is still a confound.** The tree beats the recorder alone by 0.16, but that interval includes zero (0.35 better to 0.04 worse).
+- One candidate that had not been selected (tape noise, 150 trees and body length) scored 0.61 in the final test. It is not used: that would be choosing with the answers in hand. A fair test needs new recordings.
+- **Baleen ancestors were removed.** With seven usable species, the recorder predicted a hidden baleen whale better than the tree did.
+
+Every generated sound is hypothetical. The full protocol is in [docs/PROTOCOL_V3.md](docs/PROTOCOL_V3.md), raw results in `results/v3`. Versions 1 and 2 are kept.
+
+### Speed
+
+Three candidate calls take about 1.4 s, against 13.9 s before. On a GTX 1660 Ti Max-Q laptop card, Home runs at 60 frames a second and data pages at 30. The ocean stops while a sound is made, and makes no measurable difference to the time (1.34 s on, 1.37 s off, 30 sounds each).
 
 ## How it works
 
@@ -105,7 +122,21 @@ curl localhost:8017/api/jobs/<job id>
 
 `GET /api/tree` lists the node identifiers.
 
+Which version the app uses is set in `configs/default.yaml`: `version: 3` or `1`, and `toothed_model: auto`, `old` or `mean`. `auto` follows the result of the final test.
+
 ## Run validation
+
+Version 3, in order. The last test refuses to run twice.
+
+```
+python scripts/v3_select.py run      # hide each species, six candidates, unlocked tapes
+python scripts/v3_choose.py          # apply the written rule
+python scripts/v3_final.py           # once, on the locked tapes
+python scripts/v3_ancestors.py       # refit on everything, for the app
+python scripts/v3_check_tracks.py    # sound generator, on tapes it never saw
+```
+
+Version 1:
 
 ```
 python scripts/run_validation.py loo clap            # hide each species
@@ -130,3 +161,9 @@ Tests use synthetic sounds in a temporary folder and never touch real data or re
 Few species, old recordings made with very different equipment, a tree without date ranges, and calls that dolphins partly learn. Read [docs/LIMITATIONS.md](docs/LIMITATIONS.md) before drawing any conclusion.
 
 More: [architecture](docs/ARCHITECTURE.md), [methodology](docs/METHODOLOGY.md).
+
+## Credits
+
+- Humpback whale model: ["Game-ready Humpback Whale"](https://sketchfab.com/3d-models/game-ready-humpback-whale-da07e3ff73914ff28d2b8cf9da794036) by Allie2k, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Compressed and re-lit here, and moved by a shader.
+- Sounds: Watkins Marine Mammal Sound Database, Woods Hole Oceanographic Institution. Modern recordings: Zenodo 23927414 and 22649833. Neither is included in this repository.
+- Published call values: each row of `data/reference/published_calls.csv` names its study.

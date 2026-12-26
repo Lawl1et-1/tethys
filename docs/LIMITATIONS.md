@@ -2,7 +2,7 @@
 
 **No ancestral voice can be verified.** Nothing preserves the sound of an extinct whale. Hiding living species tests the method, not the ancestors.
 
-**The signal within toothed whales is weak.** Tree methods do not clearly beat simple averages there. Treat dolphin, porpoise and beluga ancestors as loosely constrained.
+**The signal within toothed whales is modest.** In the final test of version 3 the tree beat the group mean over 9 species, clearly for whistles and barely for pulsed calls. Treat dolphin, porpoise and beluga ancestors as loosely constrained.
 
 **Equipment is a confound.** The archive spans decades, and each species was mostly recorded by a few people with particular machines. Grouping species by sample rate predicts toothed-whale sounds about as well as the tree. Restricting the analysis to a band every recorder shared does not remove the problem.
 
@@ -21,3 +21,9 @@
 **Generated audio adds invention.** The estimate fixes a few averages. The generator fills in everything else from the toothed-whale calls it learned from, including some recording noise. It follows the requested features only loosely, and some sounds may stay close to a training call (see [Validation](VALIDATION.md)). Sound is not generated for baleen ancestors or for the common ancestor of all cetaceans.
 
 **General audio models were not built for whales.** CLAP and AST learned mostly from human sounds, and AST hears nothing above 8 kHz.
+
+**The locked tapes are spent.** They have been scored once. Any later model needs new recordings for a fair final test.
+
+**The whistle detector misses calls.** It found 66% of hand-marked whistles in modern recordings, below the 80% aimed for. The traits rest on the whistles it did find.
+
+**Duration and turns in pitch are not estimated.** They differ as much between tapes of one species as between species. Generated sounds borrow them from living oceanic dolphins.
