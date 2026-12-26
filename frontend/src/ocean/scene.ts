@@ -9,7 +9,8 @@ import { School } from "./fish";
 import { Director, type Kind, type Pass } from "./passes";
 import { COMMON, TILE, WAVES } from "./shaders";
 import type { OceanState } from "./state";
-import { prepare, SKIN_F, Whale, type Maps } from "./whale";
+import { ORCA, POD, unpack } from "./orca";
+import { maps, prepare, SKIN_F, Whale } from "./whale";
 
 const DEPTH = 13; // the diver hangs thirteen metres down
 const FULL = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
@@ -114,7 +115,7 @@ export class OceanScene {
   private caustic: WebGLRenderTarget; private skin: WebGLRenderTarget; private waves: WebGLRenderTarget; private image: WebGLRenderTarget; private shaft: WebGLRenderTarget;
   private quads: Record<"waves" | "back" | "shaft" | "final", Mesh<PlaneGeometry, ShaderMaterial>>; private sheet: Mesh<PlaneGeometry, ShaderMaterial>; private stage = new Scene();
   private snow: Points<BufferGeometry, ShaderMaterial>[] = []; private count: number[] = [];
-  private mother?: Whale; private calf?: Whale; private director: Director; private school: School; private bodies = [0, 1].map(() => ({ on: false, at: new Vector3(), dir: new Vector3(1, 0, 0), size: 1, speed: 0 })); private pass?: Pass; private base = new Vector3(0, -DEPTH, 0);
+  private mother?: Whale; private calf?: Whale; private director: Director; private school: School; private orcas: Whale[] = []; private count5 = 4; private bodies = POD.map(() => ({ on: false, at: new Vector3(), dir: new Vector3(1, 0, 0), size: 1, speed: 0, hunter: false })); private pass?: Pass; private base = new Vector3(0, -DEPTH, 0);
   private raf = 0; private last = 0; private clock = 0; private speed = 1; private drawn = 0; private slow = 0; private seen = 0; private warm = 0;
   private mouse = new Vector2(); private eye = new Vector2(); private want: OceanState; private maxRatio: number; private stopped = false; private onSettle?: () => void;
 
@@ -158,37 +159,57 @@ export class OceanScene {
     const [gltf, color, normal, orm] = await Promise.all([new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(this.files + "whale.glb"), get("whale-color.webp"), get("whale-normal.webp"), get("whale-orm.webp")]);
     if (this.stopped) return;
     let mesh: Mesh | undefined; gltf.scene.updateMatrixWorld(true); gltf.scene.traverse((o) => { if ((o as Mesh).isMesh) mesh = o as Mesh; });
-    const g = prepare(mesh!), maps: Maps = { color, normal, orm, skin: this.skin.texture };
+    const g = prepare(mesh!), look = maps(color, normal, orm, this.skin.texture);
     for (const t of [color, normal, orm]) { this.r.initTexture(t); await new Promise((ok) => setTimeout(ok, 30)); if (this.stopped) return; }
-    this.mother = new Whale(g, maps, this.u, 13.5, 5.4); this.calf = new Whale(g, maps, this.u, 5.6, 3.4); this.scene.add(this.mother.mesh, this.calf.mesh);
+    this.mother = new Whale(g, look, this.u, 13.5, 5.4); this.calf = new Whale(g, look, this.u, 5.6, 3.4); this.scene.add(this.mother.mesh, this.calf.mesh);
     this.mother.mesh.visible = this.calf.mesh.visible = this.school.mesh.visible = true; await this.r.compileAsync(this.scene, this.cam); if (this.stopped) return;
     this.begin(this.director.next(0, 0, "medium", 0.2), 0); const p = this.pass!; p.start = this.clock - p.enter - (p.leave - p.enter) * (this.still ? 0.42 : 0.22);
     this.place(0); this.draw(); this.wake();
+    if (!this.still) await this.orca(get);
+  }
+  /** The pod comes later, so its files never delay the first picture. */
+  private async orca(get: (f: string) => Promise<Texture>) {
+    const [b, color, normal] = await Promise.all([fetch(this.files + "orca.bin").then((r) => r.arrayBuffer()), get("orca-color.webp"), get("orca-normal.webp")]); if (this.stopped) return;
+    const g = unpack(b), s = new Scene(); for (const t of [color, normal]) { this.r.initTexture(t); await new Promise((ok) => setTimeout(ok, 60)); if (this.stopped) return; }
+    const pod = POD.map((o) => new Whale(g, { uColor: { value: color }, uNormal: { value: normal }, uFin: { value: o.fin }, uPaddle: { value: o.paddle } }, this.u, o.size, o.beat, ORCA));
+    pod.forEach((o) => { o.mesh.visible = true; s.add(o.mesh); }); await this.r.compileAsync(s, this.cam); if (this.stopped) return;
+    pod.forEach((o) => { o.mesh.visible = false; this.scene.add(o.mesh); }); this.orcas = pod; this.director.ready = true;
   }
 
   /** For tests and stills: show one kind of pass now, part of the way through. */
   show(kind: Kind, part = 0.45, shape?: number) { this.begin(this.director.next(this.clock, 0, kind, shape), 0); const p = this.pass!; p.start = this.clock - p.enter - (p.leave - p.enter) * part; this.place(0); this.draw(); }
 
-  private begin(p: Pass, gap: number) { this.pass = p; this.mother?.mesh.scale.setScalar(p.size / 14); this.stats.kind = p.kind; this.stats.passes.push({ at: this.clock, kind: p.kind, gap }); if (this.stats.passes.length > 60) this.stats.passes.shift(); }
+  private begin(p: Pass, gap: number) { this.pass = p; if (p.kind === "pod") this.count5 = 3 + Math.floor(Math.random() * 3); else this.mother?.mesh.scale.setScalar(p.size / 14); this.stats.kind = p.kind; this.stats.passes.push({ at: this.clock, kind: p.kind, gap }); if (this.stats.passes.length > 60) this.stats.passes.shift(); }
 
   private tan = new Vector3(); private pos = new Vector3(); private ahead = new Vector3(); private side = new Vector3();
   private place(dt: number): void {
     const p = this.pass, m = this.mother, c = this.calf; if (!p || !m || !c) return;
     const t = this.clock - p.start;
     if (t > p.leave + 0.6) { const gap = 10.5 + Math.random() * 7; this.begin(this.director.next(this.clock, gap), gap); this.school.plan(this.clock, gap, this.pass!); return this.place(0); }
+    if (p.kind === "pod") { m.mesh.visible = c.mesh.visible = false; return this.swimPod(p, t, dt); } this.orcas.forEach((o, i) => { o.mesh.visible = false; this.bodies[i].on = false; });
     const u = Math.max(0, Math.min(1, (t * p.speed) / p.length)), on = t > 0 && u < 1; m.mesh.visible = on; c.mesh.visible = on && p.kind === "pair"; this.bodies[0].on = on; this.bodies[1].on = c.mesh.visible; if (!on) return;
     p.curve.getPointAt(u, this.pos); p.curve.getTangentAt(u, this.tan); p.curve.getTangentAt(Math.min(1, u + 6 / p.length), this.ahead);
     const bend = Math.atan2(this.tan.x * this.ahead.z - this.tan.z * this.ahead.x, this.tan.x * this.ahead.x + this.tan.z * this.ahead.z) * 1.6;
     this.pos.y += 0.35 * Math.sin(t * 0.21); m.pose(this.clock, dt, this.pos, this.tan, bend); this.body(0, p.size, p.speed);
     if (c.mesh.visible) { this.side.set(-this.tan.z, 0, this.tan.x); this.pos.addScaledVector(this.side, 1.9 * Math.sign(this.side.z || 1)).addScaledVector(this.tan, -0.4 + 0.7 * Math.sin(t * 0.13)); this.pos.y += 2.3 + 0.35 * Math.sin(t * 0.37); c.pose(this.clock + 3, dt, this.pos, this.tan, bend); this.body(1, 5.8, p.speed); }
   }
-  private body(i: number, size: number, speed: number) { const b = this.bodies[i]; b.at.copy(this.pos); b.dir.copy(this.tan); b.size = size; b.speed = speed; }
+  /** Three to five orcas around the male. Each keeps its place loosely, as real pods do. */
+  private swimPod(p: Pass, t: number, dt: number) {
+    this.orcas.forEach((o, i) => {
+      const k = POD[i], w = i * 2.4, a = k.at, u = (t * p.speed + a.x + 0.7 * Math.sin(t * 0.19 + w)) / p.length, on = i < this.count5 && u > 0 && u < 1; o.mesh.visible = this.bodies[i].on = on; if (!on) return;
+      p.curve.getPointAt(u, this.pos); p.curve.getTangentAt(u, this.tan); p.curve.getTangentAt(Math.min(1, u + 4 / p.length), this.ahead);
+      const bend = Math.atan2(this.tan.x * this.ahead.z - this.tan.z * this.ahead.x, this.tan.x * this.ahead.x + this.tan.z * this.ahead.z) * 1.6;
+      this.side.set(-this.tan.z, 0, this.tan.x).normalize(); this.pos.addScaledVector(this.side, a.y + 0.35 * Math.sin(t * 0.23 + w)); this.pos.y += a.z + 0.30 * Math.sin(t * 0.31 + w * 1.7);
+      this.tan.y += 0.035 * Math.cos(t * 0.31 + w * 1.7); this.tan.normalize(); o.pose(this.clock + w, dt, this.pos, this.tan, bend); this.body(i, k.size, p.speed, true);
+    });
+  }
+  private body(i: number, size: number, speed: number, hunter = false) { const b = this.bodies[i]; b.hunter = hunter; b.at.copy(this.pos); b.dir.copy(this.tan); b.size = size; b.speed = speed; }
 
   /** Measure where the words of the page are, so the fish can stay out of them. */
   private words() {
     let x = 0, y = innerHeight, n = 0; const r = document.createRange();
     document.querySelectorAll("[data-clear] > *").forEach((e) => { r.selectNodeContents(e); const b = r.getBoundingClientRect(); if (b.width) { x = Math.max(x, b.right); y = Math.min(y, b.top); n++; } });
-    const nav = document.querySelector("nav")?.getBoundingClientRect().bottom ?? 0; if (n) this.school.clear(((x + 14) / innerWidth) * 2 - 1, 1 - ((y - 10) / innerHeight) * 2, 1 - ((nav + 4) / innerHeight) * 2); return n > 0;
+    const nav = document.querySelector("nav")?.getBoundingClientRect().bottom ?? 0; if (n) { const box = [((x + 14) / innerWidth) * 2 - 1, 1 - ((y - 10) / innerHeight) * 2, 1 - ((nav + 4) / innerHeight) * 2] as const; this.school.clear(...box); this.director.clear(...box); } return n > 0;
   }
   private scan = 0; private open = false;
 

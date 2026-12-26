@@ -143,6 +143,7 @@ def archive() -> dict:
             "Protocol of version 2, written before the results": "docs/PROTOCOL_V2.md", "Protocol of version 3, written before the results": "docs/PROTOCOL_V3.md", "Work log": "docs/NIGHT_LOG.md", "Summary in French": "MORNING_SUMMARY.md",
             "Results of version 1": "experiments", "Results of version 2": "results/v2", "Results of version 3, with the final test": "results/v3", "Whale trees": "data/phylogeny", "Published call values, with their sources": "data/reference", "All the code": ""}  # fmt: skip
     media = {"home.jpg": "Home", "explorer.jpg": "The tree", "ancestors.jpg": "An ancestor's estimate", "listen.jpg": "A generated voice", "validation.jpg": "The final test", "method.jpg": "Method", "film.mp4": "Two minutes of the ocean", "tour.webm": "Tour of the app, before the new ocean",
+             "ocean/orcas.jpg": "A pod of orcas",
              "ocean/meeting.jpg": "A mother and calf meet the school", "ocean/route-a-realtime.mp4": "Ocean trial A, drawn live (chosen)", "ocean/route-b-blender.mp4": "Ocean trial B, made in Blender"}  # fmt: skip
     files = json.loads((WORK / "files.json").read_text("utf8")) if (WORK / "files.json").exists() else []
     lab = {f.stem.removeprefix("recordings_") for f in (WORK / "data").glob("recordings_*.json")}

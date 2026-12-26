@@ -50,3 +50,16 @@
 - 18:20 A school of small silver fish joins the ocean on Home. Checked by comparing pictures with and without it: in 439 frames at four window sizes, no fish touched a word or the menu.
 - 18:35 Full HD ran below 60 frames a second, with or without the fish. Cause: the depth map was converted on every frame for the light shafts. The distance now travels in the picture's alpha channel. Time per frame at full HD fell from 16.7 to 13.7 ms.
 - 18:50 Correction: every ocean speed noted before this line was measured on the built-in Intel UHD chip, which Chrome picks by default on this laptop, and not on the GTX 1660 Ti as the README said. Both were measured again.
+
+## Orca pod
+
+Three to five orcas now pass on Home, in turn with the humpback: always a grown male, plus females and young. Speed 2.4 to 2.8 m/s, against 1.35 to 2.4 for the humpback.
+
+| Check | Result |
+| --- | --- |
+| Passes that touch the words (5 orcas, 70 passes a size) | 0 at 1440x860, 1920x1080 and 1009x768; 2 at 1280x640 |
+| Humpback visible during a pod pass | never |
+| Frames a second, GTX 1660 Ti, before and now | 56.8 and 56.8 at 1009x768; 56.8 and 55.6 at 1920x1080 |
+| Frames a second, Intel UHD, before and now | 55.7 and 56.7 at 1009x768; 51.5 and 51.6 at 1920x1080 |
+
+"Before" is a humpback pass without orcas in the code. The files add 0.4 MB and load after the first picture. With reduced motion the page keeps its still picture of the humpback.

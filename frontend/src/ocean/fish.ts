@@ -16,7 +16,7 @@ function body() {
 
 const VERTEX = /* glsl */ `
   ${COMMON}
-  attribute vec4 home, kind; uniform vec3 uC0, uC1, uC2, uBox; uniform vec4 uHead[2], uTail[2]; uniform vec3 uGo[2]; uniform vec2 uCorner; uniform float uRoof, uShow, uSplit;
+  attribute vec4 home, kind; uniform vec3 uC0, uC1, uC2, uBox; uniform vec4 uHead[5], uTail[5]; uniform vec3 uGo[5]; uniform float uFear; uniform vec2 uCorner; uniform float uRoof, uShow, uSplit;
   varying vec3 vCol, vN, vP; varying float vSide, vBeam;
   /** Where fish i is, s seconds from now. The turn runs through the school: those at one side start it. */
   vec3 at(vec3 c, float s) {
@@ -28,9 +28,10 @@ const VERTEX = /* glsl */ `
     o *= vec3(e, 1. / sqrt(e), 1. / sqrt(e)); o.y += .30 * sin(o.x * .9 + t * .5) + .16 * sin(o.z * 1.7 - t * .7);
     float half2 = smoothstep(-.22, .22, home.x + home.y * .5) * 2. - 1.; o += half2 * uSplit * vec3(1.25, .55, .35);
     o += .075 * vec3(sin(t * (1.1 + kind.x) + kind.y * 40.), sin(t * (.9 + kind.y) + kind.z * 40.), sin(t * (1. + kind.z) + kind.x * 40.));
-    vec3 p = c + turn + o;
+    // Hunters near: the ball bursts, every fish at its own distance, and gathers again later.
+    o *= 1. + uFear * (.35 + 1.15 * kind.z); vec3 p = c + turn + o;
     // Water makes room for a whale: the school opens around its body and closes behind the tail.
-    for (int j = 0; j < 2; j++) { if (uHead[j].w <= 0.) continue;
+    for (int j = 0; j < 5; j++) { if (uHead[j].w <= 0.) continue;
       vec3 A = uHead[j].xyz + uGo[j] * s, B = uTail[j].xyz + uGo[j] * s, ab = B - A; float h = clamp(dot(p - A, ab) / dot(ab, ab), 0., 1.); vec3 r = p - (A + ab * h); float d = max(length(r), .05), R = mix(uHead[j].w, uTail[j].w, h);
       p += r / d * (pow(d * d * d + R * R * R, 1. / 3.) - d); }
     return p;
@@ -47,7 +48,7 @@ const VERTEX = /* glsl */ `
     // Fish lean into a turn; the tilt is what makes a flank catch the sun.
     float roll = clamp(dot(acc, side) / (${(STEP * STEP).toFixed(4)}) * .85, -1.05, 1.05) + (kind.x - .5) * .34 + .16 * sin(uTime * (1.3 + kind.y) + kind.z * 50.); float cr = cos(roll), sr = sin(roll); vec3 T = top * cr + side * sr, Z = side * cr - top * sr;
     // The tail beats fast, harder in a turn; the wave grows from the nose to the fork.
-    float speed = length(vel) / ${(STEP * 2).toFixed(2)}, x = position.x, beat = uTime * (19. + 9. * kind.y) + kind.z * 80. + x * 6.5, amp = mix(.012, .105, pow(clamp(.5 - x, 0., 1.06), 1.7)) * clamp(.55 + speed * .35, .5, 1.25);
+    float speed = length(vel) / ${(STEP * 2).toFixed(2)}, x = position.x, beat = uTime * (19. + 9. * kind.y) + kind.z * 80. + x * 6.5, amp = (1. + .35 * uFear) * mix(.012, .105, pow(clamp(.5 - x, 0., 1.06), 1.7)) * clamp(.55 + speed * .35, .5, 1.25);
     vec3 l = position; l.z += amp * sin(beat); float bend = -amp * 6.5 * cos(beat) * .5; vec3 n = normalize(vec3(bend, normal.y, normal.z));
     float small = bad ? 0. : uShow; vec3 p = c + (f * l.x + T * l.y + Z * l.z) * len * small;
     vN = f * n.x + T * n.y + Z * n.z; vP = p; vSide = position.y; vBeam = beam(c, .6); vCol = vec3(kind.x, x, 0.);
@@ -81,7 +82,7 @@ export class School {
     while (home.length < COUNT * 4) { const x = r() * 2 - 1, y = r() * 2 - 1, z = r() * 2 - 1, d = Math.hypot(x, y, z); if (d < 1 && r() < 1.05 - d * .92) { home.push(x, y, z, r()); kind.push(r(), r(), r(), r()); } }
     g.setAttribute("home", new InstancedBufferAttribute(new Float32Array(home), 4)); g.setAttribute("kind", new InstancedBufferAttribute(new Float32Array(kind), 4));
     const V = () => new Vector3(), W = () => new Vector4();
-    this.mesh = new Mesh(g, new ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, side: DoubleSide, uniforms: { ...shared, uC0: { value: V() }, uC1: { value: V() }, uC2: { value: V() }, uBox: { value: new Vector3(2.9, 1.35, 2.0) }, uHead: { value: [W(), W()] }, uTail: { value: [W(), W()] }, uGo: { value: [V(), V()] }, uCorner: { value: { x: -2, y: -2 } }, uRoof: { value: 1 }, uShow: { value: 0 }, uSplit: { value: 0 } } }));
+    this.mesh = new Mesh(g, new ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, side: DoubleSide, uniforms: { ...shared, uC0: { value: V() }, uC1: { value: V() }, uC2: { value: V() }, uBox: { value: new Vector3(2.9, 1.35, 2.0) }, uHead: { value: [W(), W(), W(), W(), W()] }, uTail: { value: [W(), W(), W(), W(), W()] }, uGo: { value: [V(), V(), V(), V(), V()] }, uFear: { value: 0 }, uCorner: { value: { x: -2, y: -2 } }, uRoof: { value: 1 }, uShow: { value: 0 }, uSplit: { value: 0 } } }));
     this.mesh.frustumCulled = false; this.mesh.visible = false;
   }
 
@@ -110,9 +111,11 @@ export class School {
   }
 
   /** Move the school to time t. bodies: whales in the water, nose, tail and velocity. */
-  update(t: number, dt: number, allowed: boolean, bodies: { on: boolean; at: Vector3; dir: Vector3; size: number; speed: number }[]) {
+  update(t: number, dt: number, allowed: boolean, bodies: { on: boolean; at: Vector3; dir: Vector3; size: number; speed: number; hunter: boolean }[]) {
     const v = this.visit, u = this.mesh.material.uniforms, on = !!v && t > v.start && t < v.away; this.show += ((allowed ? 1 : 0) - this.show) * (1 - Math.exp(-dt * 5)); this.mesh.visible = on && this.show > 0.01; if (!this.mesh.visible) return;
     this.centre(t - STEP, u.uC0.value); this.centre(t, u.uC1.value); this.centre(t + STEP, u.uC2.value); u.uShow.value = this.show; const s = 0.5 + 0.5 * Math.sin(t * 0.26 + 0.6); u.uSplit.value = Math.pow(s, 5);
-    bodies.forEach((b, i) => { const k = b.size / 13.5; u.uHead.value[i].set(b.at.x + b.dir.x * b.size * .36, b.at.y + b.dir.y * b.size * .36, b.at.z + b.dir.z * b.size * .36, b.on ? 2.9 * k : 0); u.uTail.value[i].set(b.at.x - b.dir.x * b.size * .42, b.at.y - b.dir.y * b.size * .42, b.at.z - b.dir.z * b.size * .42, 1.9 * k); u.uGo.value[i].copy(b.dir).multiplyScalar(b.speed); });
+    let near = 99; for (const b of bodies) if (b.on && b.hunter) near = Math.min(near, this.v.copy(b.at).addScaledVector(b.dir, b.size * 0.8).distanceTo(u.uC1.value) - b.size * 0.3);
+    const fear = Math.max(0, Math.min(1, (10 - near) / 6)), was = u.uFear.value; u.uFear.value += (fear - was) * (1 - Math.exp(-dt * (fear > was ? 1.7 : 0.33)));
+    bodies.forEach((b, i) => { const k = (b.size / 13.5) * (b.hunter ? 1.75 : 1); u.uHead.value[i].set(b.at.x + b.dir.x * b.size * .36, b.at.y + b.dir.y * b.size * .36, b.at.z + b.dir.z * b.size * .36, b.on ? 2.9 * k : 0); u.uTail.value[i].set(b.at.x - b.dir.x * b.size * .42, b.at.y - b.dir.y * b.size * .42, b.at.z - b.dir.z * b.size * .42, 1.9 * k); u.uGo.value[i].copy(b.dir).multiplyScalar(b.speed); });
   }
 }

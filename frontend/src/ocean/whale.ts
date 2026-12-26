@@ -44,10 +44,11 @@ const VERTEX = /* glsl */ `
     gl_Position = projectionMatrix * viewMatrix * world;
   }`;
 
-const FRAGMENT = /* glsl */ `
+/** Skin under water. Each animal brings its own colours; the light is the same for all. */
+export const fragment = (inputs: string, skin: string) => /* glsl */ `
   ${COMMON}
-  uniform sampler2D uColor, uNormal, uOrm, uSkin; uniform float uShade;
-  varying vec3 vW, vN, vB, vR; varying vec2 vUv; varying float vFlip;
+  ${inputs}
+  varying vec3 vW, vN; varying vec2 vUv;
   vec3 bumped(vec3 n, vec3 v) {
     vec3 m = texture2D(uNormal, vUv).xyz * 2. - 1.; m.xy *= 1.45;
     vec3 a = dFdx(vW), b = dFdy(vW); vec2 s = dFdx(vUv), t = dFdy(vUv);
@@ -59,11 +60,7 @@ const FRAGMENT = /* glsl */ `
     vec3 to = vW - cameraPosition; float dist = length(to); vec3 v = to / dist;
     vec3 n = normalize(vN); if (dot(n, v) > .25) n = -n;
     vec3 g = n; n = mix(bumped(n, v), g, smoothstep(14., 46., dist) * .8);
-    vec3 skin = min(texture2D(uColor, vUv).rgb, texture2D(uColor, vUv, 4.5).rgb * 1.35 + .012), orm = texture2D(uOrm, vUv).rgb; float ao = mix(.45, 1., orm.g);
-    // Living skin is never even: cloudy patches, fine speckle and old scratches, fixed to the body.
-    vec2 q = abs(vR.y) > .62 ? vB.xz : vB.xy; float near = 1. - smoothstep(10., 34., dist); vec2 mark = texture2D(uSkin, (q + vec2(7.2, 5.2)) / vec2(14.4, 10.4)).rg; float m = mark.r;
-    skin *= 1. - .72 * smoothstep(.05, .45, vR.y) * smoothstep(.06, .2, skin.g) * (1. - step(.01, vFlip)); float pale = smoothstep(.10, .34, skin.g); skin = min(skin, vec3(.52)); skin *= mix(mix(.55, 1.75, smoothstep(.28, .72, m)), mix(.72, 1.12, m), pale);
-    skin += vec3(.075, .085, .085) * near * mark.g * 2. * (1. - pale) + .004;
+    ${skin}
     // Light that reaches this depth, coloured by the water above.
     float down = max(-vW.y, 0.); vec3 fall = exp(-BETA * down * vec3(.55, .75, .8)) * mix(vec3(1.), vec3(.03, .06, .10), uDepth);
     float web = beam(vW, .15 + dist * .045);
@@ -84,6 +81,16 @@ const FRAGMENT = /* glsl */ `
     gl_FragColor = vec4(col, min(dist, 46.));
   }`;
 
+const FRAGMENT = fragment(`uniform sampler2D uColor, uNormal, uOrm, uSkin; varying vec3 vB, vR; varying float vFlip;`, /* glsl */ `
+    vec3 skin = min(texture2D(uColor, vUv).rgb, texture2D(uColor, vUv, 4.5).rgb * 1.35 + .012), orm = texture2D(uOrm, vUv).rgb; float ao = mix(.45, 1., orm.g);
+    // Living skin is never even: cloudy patches, fine speckle and old scratches, fixed to the body.
+    vec2 q = abs(vR.y) > .62 ? vB.xz : vB.xy; float near = 1. - smoothstep(10., 34., dist); vec2 mark = texture2D(uSkin, (q + vec2(7.2, 5.2)) / vec2(14.4, 10.4)).rg; float m = mark.r;
+    skin *= 1. - .72 * smoothstep(.05, .45, vR.y) * smoothstep(.06, .2, skin.g) * (1. - step(.01, vFlip)); float pale = smoothstep(.10, .34, skin.g); skin = min(skin, vec3(.52)); skin *= mix(mix(.55, 1.75, smoothstep(.28, .72, m)), mix(.72, 1.12, m), pale);
+    skin += vec3(.075, .085, .085) * near * mark.g * 2. * (1. - pale) + .004;`);
+
+export interface Kit { length: number; vertex: string; fragment: string }
+const HUMPBACK: Kit = { length: LENGTH, vertex: VERTEX, fragment: FRAGMENT };
+
 /** Clouds (red) and old scratches (green) for the whole body. Drawn once, then only looked up. */
 export const SKIN_F = /* glsl */ `
   ${COMMON} varying vec2 vUv;
@@ -91,7 +98,7 @@ export const SKIN_F = /* glsl */ `
   float scratch(vec2 p, float a) { float c = cos(a), s = sin(a); p = mat2(c, s, -s, c) * p; float l = abs(noise(vec2(p.x * .55, p.y * 6.5)) - .5), e = fwidth(p.y) * 5.; return (1. - smoothstep(.012, .045 + e, l)) * smoothstep(.56, .78, noise(p * vec2(1.1, 1.9) + 31.)) / (1. + e * 9.); }
   void main() { vec2 q = vUv * vec2(14.4, 10.4); gl_FragColor = vec4(mottle(q), .5 * (scratch(q, .25) + .8 * scratch(q + 9., -.5) + .7 * scratch(q + 4., 1.2)), 0., 1.); }`;
 
-export interface Maps { color: Texture; normal: Texture; orm: Texture; skin: Texture }
+export const maps = (color: Texture, normal: Texture, orm: Texture, skin: Texture) => ({ uColor: { value: color }, uNormal: { value: normal }, uOrm: { value: orm }, uSkin: { value: skin } });
 export type Swim = Record<"uPhase" | "uPower" | "uTurn" | "uFlap" | "uSpread" | "uArch", IUniform<number>>;
 
 /** The file stores small integers. Turn them into metres once, so the shader can stay simple. */
@@ -112,10 +119,10 @@ export function prepare(mesh: Mesh): BufferGeometry {
 export class Whale {
   readonly mesh: Mesh<BufferGeometry, ShaderMaterial>; readonly u: Swim;
   private beats = Math.random() * 10; private power = 0.8; private turn = 0;
-  constructor(g: BufferGeometry, maps: Maps, shared: Record<string, IUniform>, readonly size: number, private beat: number) {
+  constructor(g: BufferGeometry, own: Record<string, IUniform>, shared: Record<string, IUniform>, readonly size: number, private beat: number, kit = HUMPBACK) {
     this.u = { uPhase: { value: 0 }, uPower: { value: 0.8 }, uTurn: { value: 0 }, uFlap: { value: 0 }, uSpread: { value: 0.5 }, uArch: { value: 0 } };
-    this.mesh = new Mesh(g, new ShaderMaterial({ uniforms: { ...shared, ...this.u, uColor: { value: maps.color }, uNormal: { value: maps.normal }, uOrm: { value: maps.orm }, uSkin: { value: maps.skin } }, vertexShader: VERTEX, fragmentShader: FRAGMENT }));
-    this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.scale.setScalar(size / LENGTH);
+    this.mesh = new Mesh(g, new ShaderMaterial({ uniforms: { ...shared, ...this.u, ...own }, vertexShader: kit.vertex, fragmentShader: kit.fragment }));
+    this.u.uPhase.value = this.beats * 5; this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.scale.setScalar(size / kit.length);
   }
   /** p: where, f: heading (unit), bend: how hard it turns. dt = 0 places it at once. */
   pose(t: number, dt: number, p: Vector3, f: Vector3, bend: number) {

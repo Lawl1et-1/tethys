@@ -43,7 +43,7 @@ export default function Archive() {
       <Section title="Films and pictures"><div className="gallery">{data.media.map((m) => <figure key={m.src}>{/\.(mp4|webm)$/.test(m.src) ? <video src={`${BASE}media/${m.src}`} controls muted preload="none" poster={`${BASE}ocean/still.webp`} /> : <img src={`${BASE}media/${m.src}`} alt={m.title} loading="lazy" />}<figcaption>{m.title}</figcaption></figure>)}</div></Section>
       <Section title="Documents and results"><ul className="links">{data.documents.map(([t, u]) => <li key={u}><a href={u}>{t}</a></li>)}</ul></Section>
       <Section title="Original files"><p>Only for people who want to work with the data. The site uses none of these.</p><ul className="links">{data.files.map((f) => <li key={f.url}><a href={f.url}>{f.name}</a> <span className="muted">{f.mb} MB. {f.what}</span></li>)}</ul></Section>
-      <p className="note">Whale recordings: Watkins Marine Mammal Sound Database, Woods Hole Oceanographic Institution and New Bedford Whaling Museum. Modern dolphin clips: R. Diamant, J. Jerinić, A. Scheinin and Y. Zuriel, CC BY 4.0. Whale in the ocean: "High-Poly Humbpack Whale" by K9239, CC BY 4.0, changed for this project.</p>
+      <p className="note">Whale recordings: Watkins Marine Mammal Sound Database, Woods Hole Oceanographic Institution and New Bedford Whaling Museum. Modern dolphin clips: R. Diamant, J. Jerinić, A. Scheinin and Y. Zuriel, CC BY 4.0. Models in the ocean, both CC BY 4.0 and changed for this project: <a href="https://sketchfab.com/3d-models/5a6a09f1c27e4d0f890f2a30c10d7a81">"High-Poly Humbpack Whale"</a> by K9239 and <a href="https://sketchfab.com/3d-models/orca-db32f6164828462eaf8d3fe87c0aad85">"ORCA"</a> by Cenker Turhan.</p>
     </div>
   );
 }
