@@ -1,0 +1,271 @@
+{
+ "winner": "old",
+ "species": [
+  "Delphinus capensis",
+  "Lagenorhynchus albirostris",
+  "Lagenorhynchus obscurus",
+  "Orcinus orca",
+  "Stenella attenuata",
+  "Stenella clymene",
+  "Stenella frontalis",
+  "Stenella longirostris",
+  "Tursiops truncatus"
+ ],
+ "mae": {
+  "average": 0.6574248110354256,
+  "b": 0.6519348843246662,
+  "b_trees": 0.6622024960347636,
+  "b_trees_size": 0.610029623047104,
+  "equipment": 0.8205762256451322,
+  "full": 0.7294842844235636,
+  "mean": 0.8816390885324457,
+  "old": 0.6768462108481781,
+  "tree_equipment": 0.598078344504737
+ },
+ "winner_minus_old": {
+  "diff": 0.0,
+  "se": 0.0,
+  "t95": [
+   0.0,
+   0.0
+  ],
+  "boot95": [
+   0.0,
+   0.0
+  ],
+  "sign_flip_p": 1.0,
+  "n": 9
+ },
+ "gain_percent": 0.0,
+ "goal_met": false,
+ "used_in_app": "old",
+ "ceiling": 0.41626387728111564,
+ "share_of_reachable_gain": {
+  "old": 0.4400597039399835
+ },
+ "winner_minus_mean": {
+  "diff": -0.20479287768426752,
+  "se": 0.0650000068186778,
+  "t95": [
+   -0.3546831621964375,
+   -0.05490259317209753
+  ],
+  "boot95": [
+   -0.3195952924815088,
+   -0.07935372898275501
+  ],
+  "sign_flip_p": 0.03125,
+  "n": 9
+ },
+ "old_minus_mean": {
+  "diff": -0.20479287768426752,
+  "se": 0.0650000068186778,
+  "t95": [
+   -0.3546831621964375,
+   -0.05490259317209753
+  ],
+  "boot95": [
+   -0.3195952924815088,
+   -0.07935372898275501
+  ],
+  "sign_flip_p": 0.03125,
+  "n": 9
+ },
+ "tree_minus_equipment": {
+  "diff": -0.15837372961036855,
+  "se": 0.08504383573579992,
+  "t95": [
+   -0.354485166490747,
+   0.037737707270009885
+  ],
+  "boot95": [
+   -0.3110910658828892,
+   0.0009731502850069696
+  ],
+  "sign_flip_p": 0.078125,
+  "n": 9
+ },
+ "both_minus_equipment": {
+  "diff": -0.22249788114039523,
+  "se": 0.08273498503823086,
+  "t95": [
+   -0.4132850987646104,
+   -0.03171066351618007
+  ],
+  "boot95": [
+   -0.3768744016288321,
+   -0.07206538850766311
+  ],
+  "sign_flip_p": 0.03125,
+  "n": 9
+ },
+ "by_kind": {
+  "pulsed": {
+   "average": 1.0762331446477775,
+   "b": 1.0459796933916476,
+   "b_trees": 1.0580718162408358,
+   "b_trees_size": 1.0424535346658659,
+   "equipment": 1.133371150158414,
+   "full": 1.1281740830366298,
+   "mean": 1.165010215114305,
+   "old": 1.044418849999481,
+   "tree_equipment": 0.9511290994885877,
+   "species": 7
+  },
+  "whistle": {
+   "average": 0.3993053231541936,
+   "b": 0.4061069032237662,
+   "b_trees": 0.42586582394262057,
+   "b_trees_size": 0.3129732760784193,
+   "equipment": 0.6393428115009041,
+   "full": 0.505447972820209,
+   "mean": 0.728679382922056,
+   "old": 0.45202319525708046,
+   "tree_equipment": 0.3623652823889185,
+   "species": 8
+  }
+ },
+ "permutation": {
+  "model": "old",
+  "real": 0.6768462108481781,
+  "shuffled_mean": 0.8101256444465247,
+  "p": 0.007198560287942412,
+  "n": 5000
+ },
+ "noise_only": {
+  "mean": 0.8944059992760864,
+  "old": 0.8939623211538037,
+  "winner_minus_mean": {
+   "diff": -0.0004436781222825543,
+   "se": 0.02963453163176419,
+   "t95": [
+    -0.06878103060996943,
+    0.06789367436540433
+   ],
+   "boot95": [
+    -0.0525833425864745,
+    0.05590343092320455
+   ],
+   "sign_flip_p": 0.9921875,
+   "n": 9
+  },
+  "species": 9
+ },
+ "coverage": {
+  "old": {
+   "50": {
+    "covered": 0.5370370370370371,
+    "width_sd": 1.1159877406714662
+   },
+   "80": {
+    "covered": 0.8703703703703703,
+    "width_sd": 2.120411519626985
+   },
+   "95": {
+    "covered": 0.9814814814814815,
+    "width_sd": 3.242889574331453
+   }
+  }
+ },
+ "by_species": {
+  "Delphinus capensis": {
+   "average": 0.585,
+   "b": 0.614,
+   "b_trees": 0.609,
+   "b_trees_size": 0.614,
+   "equipment": 0.571,
+   "full": 0.593,
+   "mean": 0.59,
+   "old": 0.606,
+   "tree_equipment": 0.679
+  },
+  "Lagenorhynchus albirostris": {
+   "average": 0.446,
+   "b": 0.348,
+   "b_trees": 0.38,
+   "b_trees_size": 0.454,
+   "equipment": 0.405,
+   "full": 0.503,
+   "mean": 0.427,
+   "old": 0.337,
+   "tree_equipment": 0.395
+  },
+  "Lagenorhynchus obscurus": {
+   "average": 1.695,
+   "b": 1.749,
+   "b_trees": 1.632,
+   "b_trees_size": 1.913,
+   "equipment": 1.66,
+   "full": 1.541,
+   "mean": 1.583,
+   "old": 1.705,
+   "tree_equipment": 1.636
+  },
+  "Orcinus orca": {
+   "average": 0.639,
+   "b": 0.93,
+   "b_trees": 0.977,
+   "b_trees_size": 0.45,
+   "equipment": 0.688,
+   "full": 0.678,
+   "mean": 0.985,
+   "old": 0.879,
+   "tree_equipment": 0.605
+  },
+  "Stenella attenuata": {
+   "average": 0.651,
+   "b": 0.624,
+   "b_trees": 0.619,
+   "b_trees_size": 0.527,
+   "equipment": 0.986,
+   "full": 0.806,
+   "mean": 1.06,
+   "old": 0.712,
+   "tree_equipment": 0.623
+  },
+  "Stenella clymene": {
+   "average": 0.673,
+   "b": 0.696,
+   "b_trees": 0.66,
+   "b_trees_size": 0.524,
+   "equipment": 1.074,
+   "full": 0.851,
+   "mean": 1.155,
+   "old": 0.787,
+   "tree_equipment": 0.497
+  },
+  "Stenella frontalis": {
+   "average": 0.505,
+   "b": 0.372,
+   "b_trees": 0.474,
+   "b_trees_size": 0.423,
+   "equipment": 0.572,
+   "full": 0.618,
+   "mean": 0.658,
+   "old": 0.371,
+   "tree_equipment": 0.449
+  },
+  "Stenella longirostris": {
+   "average": 0.283,
+   "b": 0.203,
+   "b_trees": 0.241,
+   "b_trees_size": 0.177,
+   "equipment": 0.587,
+   "full": 0.432,
+   "mean": 0.664,
+   "old": 0.234,
+   "tree_equipment": 0.182
+  },
+  "Tursiops truncatus": {
+   "average": 0.44,
+   "b": 0.332,
+   "b_trees": 0.368,
+   "b_trees_size": 0.407,
+   "equipment": 0.842,
+   "full": 0.544,
+   "mean": 0.813,
+   "old": 0.461,
+   "tree_equipment": 0.317
+  }
+ }
+}
