@@ -1,4 +1,4 @@
-"""Download the original recordings from the project's release and put them back in place (about 3 GB).
+"""Download the original recordings from the project's release and put them back in place (about 2 GB).
 
 python scripts/get_files.py            everything
 python scripts/get_files.py recordings one file, by the start of its name
