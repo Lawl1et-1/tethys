@@ -1,0 +1,4 @@
+{'ok': 914, 'rejected': 112, 'fixed': 19}
+not in the dated trees, left out: ['Orcaella heinsohni', 'Sousa plumbea', 'Sousa sahulensis', 'Tursiops australis']
+no sample size or fewer than 10: 106 rows, ['AzevedoSimao2002', 'BazuaDuran2004', 'Belikov2001', 'Boisseau2005', 'Caldwell1970', 'Erber2004', 'Karlsen2002', 'Leatherwood1993', 'Matthews1999', 'MayColladoWartzok2007', 'MooreRidgway1995', 'Mullin1994', 'Rendell1999', 'Riesch2006', 'Sanino2006', 'Schultz1994', 'Shapiro2006', 'SjareSmith1986', 'Steiner1981', 'Thomsen2001', 'VanParijs2000', 'VanParijs2001', 'WangD1995a', 'WangD1995b', 'WangD1999', 'WangD2001', 'WangX2006', 'Watkins1994', 'Watkins1997_or_Oswald', 'WatkinsWartzok1985', 'Yin1999', 'Zbinden1977']
+819 rows, 74 studies, {'pulsed': 8, 'whistle': 23} species

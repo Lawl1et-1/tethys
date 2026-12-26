@@ -11,6 +11,7 @@ from ancestral.v3.data import TRAITS, world  # noqa: E402
 
 NAMES = {"Lagenorhynchus acutus": "Lagenorhynchus acutus", "Leucopleurus acutus": "Lagenorhynchus acutus", "Sagmatias obscurus": "Lagenorhynchus obscurus",
          "Sagmatias obliquidens": "Lagenorhynchus obliquidens", "Delphinus bairdii": "Delphinus capensis", "Physeter macrocephalus": "Physeter catodon"}  # fmt: skip
+SAME_ANIMALS = {"Oswald2003": "Oswald2003to2007", "Oswald2004": "Oswald2003to2007", "Oswald2007": "Oswald2003to2007", "Peng2026": "Fu2025"}  # shared samples: one study, not three
 KEEP = ["species", "kind", "trait", "mean", "sd", "n", "bandwidth_hz", "study", "year", "locality", "doi_or_url", "where_in_source", "via", "captive"]
 
 if __name__ == "__main__":
@@ -18,7 +19,7 @@ if __name__ == "__main__":
     if "status" in d:
         print(d.status.value_counts().to_dict())
         d = d[d.status.isin(["ok", "fixed"])]
-    d = d.assign(species=d.species.replace(NAMES))
+    d = d.assign(species=d.species.replace(NAMES), study=d.study.replace(SAME_ANIMALS))
     for c in ("mean", "sd", "n", "bandwidth_hz"):
         d[c] = pd.to_numeric(d[c], errors="coerce")
     known = set(world()[0])

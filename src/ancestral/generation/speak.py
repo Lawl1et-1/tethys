@@ -49,6 +49,8 @@ class Speaker:
         want = np.asarray(want, float)
         T = self.tracks(kind, want, seed, tick=tick)
         j = COND[kind].index("duration_s")
+        want = want.copy()
+        want[~np.isfinite(want[:, j]), j] = float(self.meta[kind]["c_mean"][j])  # a sound must have some length
         out = []
         for i, t in enumerate(T):
             s = tone(2 ** want[i, j], kind)
@@ -78,18 +80,26 @@ def heard(q: dict, kind: str, traits: list[str]) -> np.ndarray:
     return np.array([to_log(best[t], t) for t in traits])
 
 
-def generate(speaker: Speaker, kind: str, traits: list[str], mean: np.ndarray, sd: np.ndarray, extra: dict, draws: int = 32, keep: int = 3, seed: int = 0, tick=None, stop=lambda: False) -> list[dict]:
-    """The draws whose measured traits sit closest to the estimate, in units of its uncertainty."""
+def requests(kind: str, traits: list[str], mean: np.ndarray, extra: dict, draws: int) -> np.ndarray:
+    """draws x traits on the log2 scale. Traits the model does not estimate come from living species."""
     want = np.full((draws, len(COND[kind])), np.nan)
-    for t, v in extra.items():  # traits the model does not estimate come from living species
+    for t, v in extra.items():
         want[:, COND[kind].index(t)] = v
     want[:, [COND[kind].index(t) for t in traits]] = mean
-    Q = speaker.draw(kind, want, seed, tick)
-    if stop():
-        return []
-    with ThreadPoolExecutor(6) as ex:
-        got = list(ex.map(lambda q: heard(q, kind, traits), Q))
+    return want
+
+
+def choose(Q: list[dict], got: list[np.ndarray], mean: np.ndarray, sd: np.ndarray, keep: int) -> list[dict]:
+    """The calls whose measured traits sit closest to the estimate, in units of its uncertainty."""
     for q, g in zip(Q, got):
         q["achieved"], q["deviation"] = g, (g - mean) / sd
         q["misfit"] = float(np.sqrt(np.mean(q["deviation"] ** 2))) if np.isfinite(g).all() else np.inf
     return sorted(Q, key=lambda q: q["misfit"])[:keep]
+
+
+def generate(speaker: Speaker, kind: str, traits: list[str], mean, sd, extra: dict, draws: int = 32, keep: int = 3, seed: int = 0) -> list[dict]:
+    """In one process, for scripts. The app uses worker.py."""
+    Q = speaker.draw(kind, requests(kind, traits, mean, extra, draws), seed)
+    with ThreadPoolExecutor(6) as ex:
+        got = list(ex.map(lambda q: heard(q, kind, traits), Q))
+    return choose(Q, got, np.asarray(mean), np.asarray(sd), keep)

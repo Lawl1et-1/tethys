@@ -29,3 +29,5 @@
 - 01:20 The final test script was rehearsed from start to end on unlocked calls with shuffled species names.
 - 01:25 Whale models. The brief says to show the options if none is good enough. One is: "Game-ready Humpback Whale" by Allie2k (CC BY 4.0, Sketchfab). Second: "ORCA" by Cenker Turhan (CC BY, version not stated by the site). Other candidates and renders stay in `D:/cache/tmp/av/whales/`.
 - 01:27 Full model repaired after review (sampling of cut values, correlation prior) and checked again on 36 harder simulated data sets: hidden species covered at 51, 79 and 94% for 50, 80 and 95% intervals. Error 0.660 against 0.673 for the old method and 0.681 for the group mean. The balance between tree and mean is still recovered only roughly (correlation 0.36, 80% intervals cover 67%).
+- 01:40 Published values collected and checked line by line against their sources: 914 rows confirmed, 19 sample sizes corrected, 112 rejected. After the protocol's rules, see `results/v3/published_import.txt`. No mean or SD was invented or guessed.
+- 01:42 Selection started on unlocked data.
